@@ -1,0 +1,14 @@
+﻿    @if (TempData["Error"] != null)
+    {
+        <script>
+            toastr.error('@TempData["Error"]');
+
+        </script>
+    }
+
+    @if (TempData["Successful"] != null)
+    {
+        <script>
+        toastr.success('@TempData["Successful"]');
+        </script>
+    }
