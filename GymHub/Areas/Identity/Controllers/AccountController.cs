@@ -1,7 +1,10 @@
 ﻿using GymHub.Repositories;
 using GymHub.ViewModel;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.UI.Services;
+using System.ComponentModel;
+using System.Security.Cryptography;
 namespace GymHub.Areas.Identity
 {
     [Area(CD.IDENTITY_AREA)]
@@ -13,6 +16,9 @@ namespace GymHub.Areas.Identity
         private readonly IEmailSender _emailSender;
         private readonly IRepository<Customer> _customerRepository;
         private readonly IRepository<Cart> _cartRepository;
+        private readonly IRepository<ApplicationUserOtp> _applicationUserOtpRepository;
+
+
 
         public AccountController(
             UserManager<ApplicationUser> userManager,
@@ -20,7 +26,8 @@ namespace GymHub.Areas.Identity
             RoleManager<IdentityRole> roleManager,
             IEmailSender emailSender,
             IRepository<Customer> customerRepository,
-            IRepository<Cart> cartRepository)
+            IRepository<Cart> cartRepository,
+            IRepository<ApplicationUserOtp> applicationUserOtpRepository)
         {
             _userManager = userManager;
             _signInManager = signInManager;
@@ -28,8 +35,8 @@ namespace GymHub.Areas.Identity
             _emailSender = emailSender;
             _customerRepository = customerRepository;
             _cartRepository = cartRepository;
+            _applicationUserOtpRepository = applicationUserOtpRepository;
         }
-
 
         [HttpGet]
         public IActionResult Register()
@@ -114,7 +121,7 @@ namespace GymHub.Areas.Identity
 
             if (!result.Succeeded)
             {
-                TempData["Error"] = "Invalid User";
+                TempData["Error"] = "Invalid or expired confirmation link.";
                 return RedirectToAction(nameof(Login));
             }
             TempData["Successful"] = "Account Confirmed Successfully";
@@ -139,7 +146,7 @@ namespace GymHub.Areas.Identity
 
             if (user == null)
             {
-                TempData["Error"] = "Invalid User";
+                TempData["Error"] = "If the account exists, an email has been sent.";
                 return RedirectToAction(nameof(Login));
             }
 
@@ -196,15 +203,129 @@ namespace GymHub.Areas.Identity
                 ModelState.AddModelError("", "Invalid UserName Or Email Or Password");
                 return View(loginVM);
             }
-            TempData["Successful"] = "Login Successfully";
+            TempData["Successful"] = "Logged in successfully";
             return RedirectToAction("Index", "Home", new { area = "Customer" });
         }
 
+        [Authorize]
         [HttpPost]
         public async Task<IActionResult> Logout()
         {
             await _signInManager.SignOutAsync();
             return RedirectToAction(nameof(Login));
         }
+
+        [HttpGet]
+        public IActionResult ForgotPassword()
+        {
+            return View();
+        }
+        [HttpPost]
+        public async Task<IActionResult> ForgotPassword(ForgotPasswordVM forgotPasswordVM)
+        {
+            if (!ModelState.IsValid)
+            {
+                return View(forgotPasswordVM);
+            }
+            var user = await _userManager.FindByEmailAsync(forgotPasswordVM.UserNameOrEmail) ??
+                       await _userManager.FindByNameAsync(forgotPasswordVM.UserNameOrEmail);
+            if (user == null)
+            {
+                TempData["Error"] = "If the account exists, an email has been sent.";
+                return RedirectToAction(nameof(Login));
+            }
+            var otp = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
+            var applicationUserOtp = new ApplicationUserOtp(user.Id, otp);
+            await _applicationUserOtpRepository.AddAsync(applicationUserOtp);
+            await _applicationUserOtpRepository.CommitAsync();
+            await _emailSender.SendEmailAsync(
+                user.Email,
+                "GymHub Reset password",
+                $"<h3>Use This {otp} to Reset Your Password</h3>"
+
+                );
+            TempData["Successful"] = "Please check your email";
+            return RedirectToAction(nameof(VerifyOtp), new { userId = user.Id });
+        }
+        [HttpGet]
+        public IActionResult VerifyOtp(string userId)
+        {
+            return View(new VerifyOtpVM() { UserId = userId });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> VerifyOtp(VerifyOtpVM verifyOtpVM)
+        {
+            if (!ModelState.IsValid)
+            {
+                ModelState.AddModelError("", "Invalid OTP");
+                return View(verifyOtpVM);
+            }
+            var user = await _userManager.FindByIdAsync(verifyOtpVM.UserId);
+            if (user == null)
+            {
+                TempData["Error"] = "Invalid User";
+                return View(verifyOtpVM);
+            }
+
+            var applicationUserOtps = await _applicationUserOtpRepository.GetListAsync(a =>
+                a.ApplicationUserId == user.Id &&
+                a.IsValid &&
+                a.ValidTo > DateTime.UtcNow
+            );
+            var applicationUserOtp = applicationUserOtps.OrderByDescending(a => a.CreatedAt).FirstOrDefault();
+            if (applicationUserOtp == null || applicationUserOtp.OTP != verifyOtpVM.OTP)
+            {
+
+                ModelState.AddModelError("", "Invalid OTP / Expired");
+                return View(verifyOtpVM);
+
+            }
+            applicationUserOtp.IsValid = false;
+            await _applicationUserOtpRepository.CommitAsync();
+            var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+            TempData["Successful"] = "OTP verified successfully";
+            return RedirectToAction(nameof(ResetPassword), new { userId = user.Id, token });
+        }
+
+        [HttpGet]
+        public IActionResult AccessDenied()
+        {
+            return View();
+        }
+
+        [HttpGet]
+        public IActionResult ResetPassword(string userId, string token)
+        {
+            return View(new ResetPasswordVM() { UserId = userId, Token = token });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> ResetPassword(ResetPasswordVM resetPasswordVM)
+        {
+            if (!ModelState.IsValid)
+            {
+                ModelState.AddModelError("", "Invalid ResetPassword");
+                return View(resetPasswordVM);
+            }
+            var user = await _userManager.FindByIdAsync(resetPasswordVM.UserId);
+            if (user == null)
+            {
+                TempData["Error"] = "Invalid User";
+                return View(resetPasswordVM);
+            }
+            var result = await _userManager.ResetPasswordAsync(user, resetPasswordVM.Token, resetPasswordVM.NewPassword);
+            if (!result.Succeeded)
+            {
+                foreach (var error in result.Errors)
+                {
+                    ModelState.AddModelError("", error.Description);
+                }
+                return View(resetPasswordVM);
+            }
+            TempData["Successful"] = "Password reset successfully";
+            return RedirectToAction(nameof(Login));
+        }
+
     }
 }

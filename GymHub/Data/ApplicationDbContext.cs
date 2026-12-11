@@ -32,6 +32,7 @@ namespace GymHub.Data
         public DbSet<Cart> Carts { get; set; }
         public DbSet<CartProduct> CartProducts { get; set; }
         public DbSet<Review> Reviews { get; set; }
+        public DbSet<ApplicationUserOtp> ApplicationUserOtps { get; set; }
 
         //SQL Server حل تعارض الحذف في 
         // (Cascade Delete)  بيرفض لو جدول واحد يوصله أكتر من مسار حذف تلقائي SQL Server
