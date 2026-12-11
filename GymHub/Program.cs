@@ -37,6 +37,8 @@ namespace GymHub
             {
                 options.Filters.Add(new Microsoft.AspNetCore.Mvc.AutoValidateAntiforgeryTokenAttribute());
             });
+            //المنتهية بعد 1 ساعةOTP  وظيفته حذف اكواد 
+            builder.Services.AddHostedService<OtpCleanupService>();
             //Identity
             builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
             {
