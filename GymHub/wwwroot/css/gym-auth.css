@@ -1,0 +1,621 @@
+﻿
+.gym-auth-page {
+    min-height: 100vh;
+    padding: 40px 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 50% 0%, #332313 0%, transparent 38%), linear-gradient(135deg, #080808, #171411, #080808);
+    color: white;
+}
+
+.gym-auth-card {
+    width: 100%;
+    max-width: 1050px;
+    display: grid;
+    grid-template-columns: 0.85fr 1.15fr;
+    background: #151515;
+    border: 1px solid #49351e;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 25px 70px #000;
+}
+
+.gym-auth-brand {
+    padding: 45px 30px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    background: linear-gradient(145deg, #21180e, #090909 75%);
+    border-right: 1px solid #49351e;
+}
+
+.gym-logo {
+    font-size: clamp(43px, 6vw, 65px);
+    font-weight: 1000;
+    font-style: italic;
+    letter-spacing: -3px;
+    color: #f4f4f4;
+    text-shadow: 0 5px 20px #000;
+}
+
+    .gym-logo span {
+        color: #f5a623;
+    }
+
+.gym-logo-line {
+    width: 90%;
+    height: 3px;
+    margin: 12px 0;
+    background: linear-gradient(90deg, transparent, #f5a623, #ffe18a, #f5a623, transparent);
+}
+
+.gym-tagline {
+    color: #eee;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 4px;
+    margin-top: 10px;
+}
+
+    .gym-tagline span {
+        color: #f5a623;
+        padding: 0 5px;
+    }
+
+.gym-barbell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    margin-top: 25px;
+    color: #f5a623;
+}
+
+    .gym-barbell .plate {
+        width: 7px;
+        height: 38px;
+        background: linear-gradient(90deg, #c47b15, #ffe18a);
+        border-radius: 2px;
+    }
+
+        .gym-barbell .plate.small {
+            height: 25px;
+        }
+
+    .gym-barbell .bar {
+        width: 55px;
+        height: 6px;
+        background: #f5a623;
+    }
+
+.gym-brand-description {
+    max-width: 300px;
+    color: #aaa;
+    font-size: 14px;
+    line-height: 1.8;
+    margin-top: 30px;
+}
+
+.gym-auth-content {
+    padding: 42px;
+}
+
+.gym-auth-heading {
+    margin-bottom: 28px;
+}
+
+    .gym-auth-heading small {
+        color: #f5a623;
+        font-weight: 800;
+        letter-spacing: 3px;
+    }
+
+    .gym-auth-heading h2 {
+        margin: 10px 0;
+        font-size: 32px;
+        font-weight: 900;
+        color: #fff;
+    }
+
+    .gym-auth-heading p {
+        color: #aaa;
+        font-size: 14px;
+    }
+
+.gym-auth-section {
+    color: #f5b33e;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    border-bottom: 1px solid #443626;
+    padding-bottom: 10px;
+    margin: 22px 0 17px;
+}
+
+.gym-auth-field {
+    margin-bottom: 16px;
+}
+
+    .gym-auth-field label {
+        display: block;
+        margin-bottom: 8px;
+        color: #ddd;
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+.gym-auth-input {
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 13px;
+    color: white !important;
+    background: #0b0b0b !important;
+    border: 1px solid #40362b !important;
+    border-radius: 7px !important;
+    outline: none;
+    transition: .2s;
+}
+
+    .gym-auth-input::placeholder {
+        color: #777;
+    }
+
+    .gym-auth-input:focus {
+        border-color: #f5a623 !important;
+        box-shadow: 0 0 0 3px #f5a62320 !important;
+    }
+
+    .gym-auth-input option {
+        background: #151515;
+        color: white;
+    }
+
+    .gym-auth-input[type="date"] {
+        color-scheme: dark;
+    }
+
+.gym-auth-error {
+    display: block;
+    margin-top: 5px;
+    color: #ff7777;
+    font-size: 12px;
+}
+
+.gym-auth-summary {
+    color: #ff8888;
+    background: #481b1b44;
+    border: 1px solid #8d3737;
+    border-radius: 7px;
+    padding: 12px;
+    margin-bottom: 18px;
+    font-size: 13px;
+}
+
+    .gym-auth-summary:empty {
+        display: none;
+    }
+
+.gym-auth-button {
+    width: 100%;
+    min-height: 50px;
+    margin-top: 12px;
+    border: none;
+    border-radius: 7px;
+    color: #17100a;
+    background: linear-gradient(120deg, #ffe18a, #f5a623, #d98212);
+    font-weight: 900;
+    letter-spacing: 2px;
+    transition: .2s;
+}
+
+    .gym-auth-button:hover {
+        filter: brightness(1.12);
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px #f5a62330;
+    }
+
+.gym-auth-footer {
+    text-align: center;
+    color: #aaa;
+    font-size: 14px;
+    margin-top: 22px;
+}
+
+.gym-auth-link {
+    color: #f5b33e;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+    .gym-auth-link:hover {
+        color: #ffe18a;
+    }
+
+.gym-auth-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #ccc;
+    font-size: 14px;
+    margin: 15px 0;
+}
+
+    .gym-auth-check input {
+        accent-color: #f5a623;
+    }
+
+@media (max-width: 800px) {
+    .gym-auth-card {
+        grid-template-columns: 1fr;
+        max-width: 600px;
+    }
+
+    .gym-auth-brand {
+        padding: 30px 20px;
+        border-right: 0;
+        border-bottom: 1px solid #49351e;
+    }
+
+    .gym-brand-description {
+        display: none;
+    }
+
+    .gym-auth-content {
+        padding: 30px 22px;
+    }
+}
+
+/* GymHub Main Navbar */
+
+.gym-navbar {
+    background: #101010;
+    border-bottom: 2px solid #b87919;
+    padding: 14px 0;
+}
+
+    .gym-navbar .navbar-brand {
+        color: #fff !important;
+        font-size: 27px;
+        font-weight: 900;
+        font-style: italic;
+    }
+
+        .gym-navbar .navbar-brand span {
+            color: #f5a623;
+        }
+
+    .gym-navbar .nav-link {
+        color: #ddd !important;
+        font-weight: 700;
+        margin: 0 8px;
+        transition: .2s;
+    }
+
+        .gym-navbar .nav-link:hover {
+            color: #f5a623 !important;
+        }
+
+    .gym-navbar .gym-nav-button {
+        color: #17100a !important;
+        background: #f5a623;
+        border-radius: 6px;
+        padding: 8px 18px !important;
+    }
+
+/* GymHub Footer */
+
+.gym-footer {
+    background: #101010;
+    color: #aaa;
+    border-top: 2px solid #b87919;
+    padding: 35px 0 15px;
+    margin-top: 50px;
+}
+
+.gym-footer-logo {
+    color: #fff;
+    font-size: 28px;
+    font-weight: 900;
+    font-style: italic;
+}
+
+    .gym-footer-logo span {
+        color: #f5a623;
+    }
+
+.gym-footer p {
+    color: #aaa;
+    font-size: 14px;
+    line-height: 1.8;
+}
+
+.gym-footer a {
+    color: #ddd;
+    text-decoration: none;
+    margin-right: 15px;
+}
+
+    .gym-footer a:hover {
+        color: #f5a623;
+    }
+
+.gym-footer-bottom {
+    border-top: 1px solid #403626;
+    margin-top: 25px;
+    padding-top: 15px;
+    text-align: center;
+    font-size: 13px;
+}
+
+.gym-navbar .navbar-toggler {
+    border-color: #f5a623;
+}
+
+.gym-navbar .navbar-toggler-icon {
+    filter: invert(1);
+}
+
+.gym-navbar .gym-nav-button:hover {
+    background: #ffe18a;
+    color: #111 !important;
+}
+
+.gym-footer a {
+    display: inline-block;
+    margin: 8px 12px 8px 0;
+}
+
+.gym-create-account-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 190px;
+    padding: 13px 25px;
+    margin-top: 8px;
+    background: linear-gradient(120deg, #ffe18a, #f5a623, #d98212);
+    color: #17100a !important;
+    text-decoration: none !important;
+    font-weight: 900;
+    letter-spacing: 1.5px;
+    border-radius: 7px;
+    transition: all 0.3s ease;
+}
+
+    .gym-create-account-button:hover {
+        transform: translateY(-3px);
+        filter: brightness(1.15);
+        box-shadow: 0 8px 25px #f5a62340;
+    }
+
+.gym-logo-image {
+    width: 100%;
+    max-width: 390px;
+    margin: 0 auto 20px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+    .gym-logo-image img {
+        display: block;
+        width: 100%;
+        height: auto;
+        object-fit: contain;
+    }
+
+.gym-auth-options {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+    .gym-auth-options .gym-auth-check {
+        margin: 10px 0;
+    }
+
+.gym-auth-extra-links {
+    text-align: center;
+    margin-top: 18px;
+}
+
+.gym-create-account-button {
+    display: inline-block;
+    background: linear-gradient(120deg, #ffe18a, #f5a623, #d98212);
+    color: #17100a !important;
+    padding: 14px 30px;
+    margin-top: 10px;
+    border-radius: 8px;
+    font-weight: 900;
+    text-decoration: none !important;
+    text-align: center;
+    transition: .3s;
+}
+
+    .gym-create-account-button:hover {
+        transform: translateY(-3px);
+        filter: brightness(1.15);
+        box-shadow: 0 8px 25px #f5a62340;
+    }
+
+.gym-auth-link {
+    color: #f5b33e;
+    text-decoration: none;
+    font-weight: 700;
+}
+
+    .gym-auth-link:hover {
+        color: #ffe18a;
+    }
+
+/* Password Show / Hide */
+.password-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+    .password-wrapper .gym-auth-input {
+        width: 100%;
+        padding-right: 75px;
+    }
+
+.toggle-password {
+    position: absolute;
+    right: 12px;
+    background: transparent;
+    border: none;
+    color: #f5a623;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+/* Remember Me and Forgot Password */
+.gym-auth-options {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 15px 0;
+}
+
+.gym-auth-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+    .gym-auth-check input {
+        width: 17px;
+        height: 17px;
+        accent-color: #f5a623;
+        cursor: pointer;
+    }
+
+    .gym-auth-check label {
+        color: #fff;
+        cursor: pointer;
+        margin: 0;
+    }
+
+/* Extra Links */
+.gym-auth-link {
+    color: #f5b33e;
+    text-decoration: none;
+    font-weight: 700;
+}
+
+    .gym-auth-link:hover {
+        color: #ffe18a;
+        text-decoration: underline;
+    }
+
+.gym-auth-extra-links {
+    text-align: center;
+    margin-top: 18px;
+}
+
+/* Create Account Button */
+.gym-create-account-button {
+    display: inline-block;
+    background: linear-gradient(120deg, #ffe18a, #f5a623, #d98212);
+    color: #17100a !important;
+    padding: 14px 30px;
+    margin-top: 10px;
+    border-radius: 8px;
+    font-weight: 900;
+    text-decoration: none !important;
+    text-align: center;
+    transition: .3s;
+}
+
+    .gym-create-account-button:hover {
+        transform: translateY(-3px);
+        filter: brightness(1.15);
+        box-shadow: 0 8px 25px #f5a62340;
+    }
+
+/* Forgot Password & Confirm Email Buttons */
+
+.gym-auth-secondary-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 170px;
+    padding: 12px 18px;
+    background: linear-gradient(120deg, #ffe18a, #f5a623, #d98212);
+    color: #17100a !important;
+    border: 1px solid #f5a623;
+    border-radius: 8px;
+    font-weight: 900;
+    text-decoration: none !important;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+    .gym-auth-secondary-button:hover {
+        transform: translateY(-3px);
+        filter: brightness(1.15);
+        box-shadow: 0 8px 25px #f5a62340;
+    }
+
+.gym-auth-extra-links {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-top: 20px;
+}
+
+/* Register Page Improvements */
+
+.gym-auth-card:has(.gym-auth-section) {
+    align-items: stretch;
+}
+
+.gym-auth-content .row {
+    row-gap: 4px;
+}
+
+.gym-auth-content .gym-auth-section {
+    margin-top: 25px;
+}
+
+.gym-auth-content .gym-auth-footer {
+    margin-top: 25px;
+}
+
+.gym-auth-footer .gym-auth-secondary-button {
+    min-width: 190px;
+    margin-top: 8px;
+}
+
+@media (max-width: 800px) {
+    .gym-auth-content {
+        padding: 25px 18px;
+    }
+}
+
+/* Center Create Account Button on Login Page */
+.gym-auth-footer:has(.gym-auth-secondary-button) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    width: 100%;
+    gap: 12px;
+}
+
+    .gym-auth-footer:has(.gym-auth-secondary-button) .gym-auth-secondary-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 190px;
+        margin: 0 auto;
+    }

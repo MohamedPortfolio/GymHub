@@ -1,0 +1,176 @@
+﻿@model GymHub.ViewModel.LoginVM
+
+@{
+    ViewData["Title"] = "Login";
+}
+
+<div class="gym-auth-page">
+    <div class="gym-auth-card">
+
+        <!-- Brand Section -->
+        <div class="gym-auth-brand">
+
+            <div class="gym-logo-image">
+                <img src="~/Images/gymhub-logo.webp"
+                     alt="GymHub Logo" />
+            </div>
+
+            <div class="gym-logo-line"></div>
+
+            <div class="gym-brand-description">
+                Every day is another chance to get stronger.
+                Welcome back to your fitness journey.
+            </div>
+
+        </div>
+
+        <!-- Login Form Section -->
+        <div class="gym-auth-content">
+
+            <div class="gym-auth-heading">
+                <small>WELCOME BACK</small>
+                <h2>Login to GymHub</h2>
+                <p>Enter your credentials to continue.</p>
+            </div>
+
+            <form asp-area="Identity"
+                  asp-controller="Account"
+                  asp-action="Login"
+                  method="post">
+
+                @Html.AntiForgeryToken()
+
+                <div asp-validation-summary="ModelOnly"
+                     class="gym-auth-summary">
+                </div>
+
+                <div class="gym-auth-section">
+                    Account Information
+                </div>
+
+                <!-- Username or Email -->
+                <div class="gym-auth-field">
+
+                    <label asp-for="UserNameOrEmail">
+                        Username or Email
+                    </label>
+
+                    <input asp-for="UserNameOrEmail"
+                           class="gym-auth-input"
+                           placeholder="Enter username or email"
+                           autocomplete="username" />
+
+                    <span asp-validation-for="UserNameOrEmail"
+                          class="gym-auth-error">
+                    </span>
+
+                </div>
+
+                <!-- Password -->
+                <div class="gym-auth-field">
+
+                    <label asp-for="Password">
+                        Password
+                    </label>
+
+                    <div class="password-wrapper">
+
+                        <input asp-for="Password"
+                               type="password"
+                               id="loginPassword"
+                               class="gym-auth-input"
+                               placeholder="Enter your password"
+                               autocomplete="current-password" />
+
+                        <button type="button"
+                                class="toggle-password"
+                                id="togglePassword">
+                            Show
+                        </button>
+
+                    </div>
+
+                    <span asp-validation-for="Password"
+                          class="gym-auth-error">
+                    </span>
+
+                </div>
+
+                <!-- Remember Me and Forgot Password -->
+                <div class="gym-auth-options">
+
+                    <div class="gym-auth-check">
+
+                        <input asp-for="RememberMe"
+                               type="checkbox" />
+
+                        <label asp-for="RememberMe">
+                            Remember Me
+                        </label>
+
+                    </div>
+
+                    <a href="/Identity/Account/ForgotPassword"
+                       class="gym-auth-secondary-button">
+                        Forgot Password
+                    </a>
+
+                </div>
+
+                <!-- Login Button -->
+                <button type="submit"
+                        class="gym-auth-button">
+                    LOGIN
+                </button>
+
+                <!-- Confirm Email -->
+                <div class="gym-auth-extra-links">
+
+                    <a href="/Identity/Account/ResendEmailConfirmation"
+                       class="gym-auth-secondary-button">
+                        Confirm Email
+                    </a>
+
+                </div>
+
+                <!-- Create Account -->
+                <a href="/Identity/Account/Register"
+                   class="gym-auth-secondary-button">
+                    CREATE ACCOUNT
+                </a>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const passwordInput =
+                document.getElementById("loginPassword");
+
+            const toggleButton =
+                document.getElementById("togglePassword");
+
+            toggleButton.addEventListener("click", function () {
+
+                if (passwordInput.type === "password") {
+                    passwordInput.type = "text";
+                    toggleButton.textContent = "Hide";
+                }
+                else {
+                    passwordInput.type = "password";
+                    toggleButton.textContent = "Show";
+                }
+
+            });
+
+        });
+    </script>
+}
