@@ -89,9 +89,9 @@ namespace GymHub
 
             app.MapStaticAssets();
             app.MapControllerRoute(
-                name: "default",
-                pattern: "{area:Identity}/{controller=AccountController}/{action=Login}/{id?}")
-                .WithStaticAssets();
+    name: "default",
+    pattern: "{area=Identity}/{controller=Account}/{action=Login}/{id?}")
+    .WithStaticAssets();
 
             app.Run();
         }
