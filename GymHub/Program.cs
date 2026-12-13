@@ -52,7 +52,7 @@ namespace GymHub
                 options.User.RequireUniqueEmail = true; // منع تسجيل أكثر من مستخدم بنفس البريد الإلكتروني
                 options.SignIn.RequireConfirmedEmail = true; // اشتراط تأكيد البريد الإلكتروني قبل السماح بتسجيل الدخول
                 //Lock 
-                options.Lockout.MaxFailedAccessAttempts = 3; // تحديد عدد محاولات تسجيل الدخول الفاشلة قبل قفل الحساب
+                options.Lockout.MaxFailedAccessAttempts = 6; // تحديد عدد محاولات تسجيل الدخول الفاشلة قبل قفل الحساب
                 options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(1); // تحديد مدة قفل الحساب بدقيقة واحدة
                 options.Lockout.AllowedForNewUsers = true; // تفعيل نظام قفل الحساب للمستخدمين الجدد
             })

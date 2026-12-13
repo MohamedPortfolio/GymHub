@@ -2,8 +2,11 @@
 {
     public class VerifyOtpVM
     {
-        public string OTP { get; set; }
-        public string UserId { get; set; }
+        [Required]
+        [StringLength(6, MinimumLength = 6)]
+        public string OTP { get; set; } = string.Empty;
 
+        [Required]
+        public string UserId { get; set; } = string.Empty;
     }
 }

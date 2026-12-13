@@ -3,7 +3,6 @@ using GymHub.ViewModel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.UI.Services;
-using System.ComponentModel;
 using System.Security.Cryptography;
 namespace GymHub.Areas.Identity
 {
@@ -14,18 +13,16 @@ namespace GymHub.Areas.Identity
         private readonly SignInManager<ApplicationUser> _signInManager;
         private readonly RoleManager<IdentityRole> _roleManager;
         private readonly IEmailSender _emailSender;
-        private readonly IRepository<Customer> _customerRepository;
+        private readonly IRepository<Models.Customer> _customerRepository;
         private readonly IRepository<Cart> _cartRepository;
         private readonly IRepository<ApplicationUserOtp> _applicationUserOtpRepository;
-
-
 
         public AccountController(
             UserManager<ApplicationUser> userManager,
             SignInManager<ApplicationUser> signInManager,
             RoleManager<IdentityRole> roleManager,
             IEmailSender emailSender,
-            IRepository<Customer> customerRepository,
+            IRepository<Models.Customer> customerRepository,
             IRepository<Cart> cartRepository,
             IRepository<ApplicationUserOtp> applicationUserOtpRepository)
         {
@@ -72,7 +69,7 @@ namespace GymHub.Areas.Identity
             // 1. إعطاء الدور بعد نجاح إنشاء الحساب
             await _userManager.AddToRoleAsync(user, CD.CUSTOMER);
             //اليوزر اللي بسجل دخول بتتسجل بياناته في جدول الكوستمر مباشرة
-            var customer = new Customer()
+            var customer = new Models.Customer()
             {
                 FName = registerVM.FName,
                 LName = registerVM.LName,
@@ -288,11 +285,6 @@ namespace GymHub.Areas.Identity
             return RedirectToAction(nameof(ResetPassword), new { userId = user.Id, token });
         }
 
-        [HttpGet]
-        public IActionResult AccessDenied()
-        {
-            return View();
-        }
 
         [HttpGet]
         public IActionResult ResetPassword(string userId, string token)
@@ -327,5 +319,10 @@ namespace GymHub.Areas.Identity
             return RedirectToAction(nameof(Login));
         }
 
+        [HttpGet]
+        public IActionResult AccessDenied()
+        {
+            return View();
+        }
     }
 }

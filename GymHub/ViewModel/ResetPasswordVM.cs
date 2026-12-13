@@ -2,11 +2,17 @@
 {
     public class ResetPasswordVM
     {
-        public string NewPassword { get; set; }
-        [DataType(DataType.Password), Compare(nameof(NewPassword))]
-        public string ConfirmPassword { get; set; }
-        public string UserId { get; set; }
-        public string Token { get; set; }
+        [Required]
+        [DataType(DataType.Password)]
+        public string NewPassword { get; set; } = string.Empty;
 
+        [Required]
+        [DataType(DataType.Password), Compare(nameof(NewPassword))]
+        public string ConfirmPassword { get; set; } = string.Empty;
+
+        [Required]
+        public string UserId { get; set; } = string.Empty;
+        [Required]
+        public string Token { get; set; } = string.Empty;
     }
 }

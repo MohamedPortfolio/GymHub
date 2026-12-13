@@ -4,13 +4,12 @@ namespace GymHub.ViewModel
 {
     public class LoginVM
     {
-        [Required(ErrorMessage = "Please enter your username or email")]
+        [Required]
         public string UserNameOrEmail { get; set; }
 
-        [Required(ErrorMessage = "Please enter your password")]
+        [Required]
         [DataType(DataType.Password)]
         public string Password { get; set; }
-
         public bool RememberMe { get; set; }
     }
 }

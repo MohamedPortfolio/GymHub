@@ -3,174 +3,143 @@
 @{
     ViewData["Title"] = "Login";
 }
+<link href="~/identity/css/style.css" rel="stylesheet" asp-append-version="true" />
 
-<div class="gym-auth-page">
-    <div class="gym-auth-card">
+<div class="gymhub-auth-wrapper d-flex align-items-center py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-12 col-md-10 col-lg-9 col-xl-8">
+                <div class="card gymhub-auth-card">
+                    <div class="row g-0">
 
-        <!-- Brand Section -->
-        <div class="gym-auth-brand">
+                        <!-- Brand / Logo Side -->
+                        <div class="col-lg-5 gymhub-brand-panel d-flex flex-column justify-content-center align-items-center text-center p-3 p-lg-4">
+                            <img src="~/Identity/Images/GymHubLogo.png"
+                                 alt="GymHub Logo"
+                                 class="img-fluid gymhub-brand-logo mb-2" />
 
-            <div class="gym-logo-image">
-                <img src="~/Images/gymhub-logo.webp"
-                     alt="GymHub Logo" />
-            </div>
+                            <div class="gymhub-red-divider my-3"></div>
 
-            <div class="gym-logo-line"></div>
+                            <p class="text-secondary small mb-0">
+                                Every day is another chance to get stronger.
+                                Welcome back to your fitness journey.
+                            </p>
+                        </div>
 
-            <div class="gym-brand-description">
-                Every day is another chance to get stronger.
-                Welcome back to your fitness journey.
-            </div>
+                        <!-- Login Form Side -->
+                        <div class="col-lg-7 p-4 p-lg-5">
+                            <div class="mb-4">
+                                <span class="text-uppercase fw-semibold small gymhub-eyebrow">
+                                    Welcome Back
+                                </span>
+                                <h2 class="text-light fw-bold mt-1 mb-1">Login to GymHub</h2>
+                                <p class="text-secondary small mb-0">Enter your credentials to continue.</p>
+                            </div>
 
-        </div>
+                            <form asp-area="Identity"
+                                  asp-controller="Account"
+                                  asp-action="Login"
+                                  method="post">
 
-        <!-- Login Form Section -->
-        <div class="gym-auth-content">
+                                <div asp-validation-summary="ModelOnly"
+                                     class="alert alert-danger py-2 small"
+                                     role="alert">
+                                </div>
 
-            <div class="gym-auth-heading">
-                <small>WELCOME BACK</small>
-                <h2>Login to GymHub</h2>
-                <p>Enter your credentials to continue.</p>
-            </div>
+                                <!-- Username or Email -->
+                                <div class="mb-3">
+                                    <label asp-for="UserNameOrEmail" class="form-label text-light small fw-semibold">
+                                        Username or Email
+                                    </label>
+                                    <input asp-for="UserNameOrEmail"
+                                           class="form-control gymhub-input"
+                                           placeholder="Enter username or email"
+                                           autocomplete="username" />
+                                    <span asp-validation-for="UserNameOrEmail" class="text-danger small"></span>
+                                </div>
 
-            <form asp-area="Identity"
-                  asp-controller="Account"
-                  asp-action="Login"
-                  method="post">
+                                <!-- Password -->
+                                <div class="mb-3">
+                                    <label asp-for="Password" class="form-label text-light small fw-semibold">
+                                        Password
+                                    </label>
+                                    <div class="input-group">
+                                        <input asp-for="Password"
+                                               id="loginPassword"
+                                               class="form-control gymhub-input"
+                                               placeholder="Enter your password"
+                                               autocomplete="current-password" />
+                                        <button type="button"
+                                                class="btn gymhub-toggle-btn px-3"
+                                                id="togglePassword"
+                                                aria-label="Toggle password visibility">
+                                            Show
+                                        </button>
+                                    </div>
+                                    <span asp-validation-for="Password" class="text-danger small"></span>
+                                </div>
 
-                @Html.AntiForgeryToken()
+                                <!-- Remember Me & Forgot Password -->
+                                <div class="d-flex justify-content-between align-items-center mb-4">
+                                    <div class="form-check">
+                                        <input asp-for="RememberMe" class="form-check-input" />
+                                        <label asp-for="RememberMe" class="form-check-label text-secondary small">
+                                            Remember Me
+                                        </label>
+                                    </div>
 
-                <div asp-validation-summary="ModelOnly"
-                     class="gym-auth-summary">
-                </div>
+                                    <a asp-area="Identity"
+                                       asp-controller="Account"
+                                       asp-action="ForgotPassword"
+                                       class="gymhub-link-accent small fw-semibold">
+                                        Forgot Password?
+                                    </a>
+                                </div>
 
-                <div class="gym-auth-section">
-                    Account Information
-                </div>
+                                <!-- Action Buttons -->
+                                <div class="d-grid gap-2 mb-4">
+                                    <button type="submit" class="btn gymhub-btn-primary py-2">
+                                        LOGIN
+                                    </button>
 
-                <!-- Username or Email -->
-                <div class="gym-auth-field">
+                                    <a asp-area="Identity"
+                                       asp-controller="Account"
+                                       asp-action="Register"
+                                       class="btn gymhub-btn-outline py-2">
+                                        Create Account
+                                    </a>
+                                </div>
 
-                    <label asp-for="UserNameOrEmail">
-                        Username or Email
-                    </label>
+                                <!-- Confirm Email Link -->
+                                <div class="border-top border-secondary border-opacity-25 pt-3 text-center small">
+                                    <span class="text-secondary">Need to verify your email? </span>
+                                    <a asp-area="Identity"
+                                       asp-controller="Account"
+                                       asp-action="ResendEmailConfirmation"
+                                       class="gymhub-link-muted fw-semibold">
+                                        Confirm Email
+                                    </a>
+                                </div>
 
-                    <input asp-for="UserNameOrEmail"
-                           class="gym-auth-input"
-                           placeholder="Enter username or email"
-                           autocomplete="username" />
-
-                    <span asp-validation-for="UserNameOrEmail"
-                          class="gym-auth-error">
-                    </span>
-
-                </div>
-
-                <!-- Password -->
-                <div class="gym-auth-field">
-
-                    <label asp-for="Password">
-                        Password
-                    </label>
-
-                    <div class="password-wrapper">
-
-                        <input asp-for="Password"
-                               type="password"
-                               id="loginPassword"
-                               class="gym-auth-input"
-                               placeholder="Enter your password"
-                               autocomplete="current-password" />
-
-                        <button type="button"
-                                class="toggle-password"
-                                id="togglePassword">
-                            Show
-                        </button>
+                            </form>
+                        </div>
 
                     </div>
-
-                    <span asp-validation-for="Password"
-                          class="gym-auth-error">
-                    </span>
-
                 </div>
-
-                <!-- Remember Me and Forgot Password -->
-                <div class="gym-auth-options">
-
-                    <div class="gym-auth-check">
-
-                        <input asp-for="RememberMe"
-                               type="checkbox" />
-
-                        <label asp-for="RememberMe">
-                            Remember Me
-                        </label>
-
-                    </div>
-
-                    <a href="/Identity/Account/ForgotPassword"
-                       class="gym-auth-secondary-button">
-                        Forgot Password
-                    </a>
-
-                </div>
-
-                <!-- Login Button -->
-                <button type="submit"
-                        class="gym-auth-button">
-                    LOGIN
-                </button>
-
-                <!-- Confirm Email -->
-                <div class="gym-auth-extra-links">
-
-                    <a href="/Identity/Account/ResendEmailConfirmation"
-                       class="gym-auth-secondary-button">
-                        Confirm Email
-                    </a>
-
-                </div>
-
-                <!-- Create Account -->
-                <a href="/Identity/Account/Register"
-                   class="gym-auth-secondary-button">
-                    CREATE ACCOUNT
-                </a>
-
-            </form>
-
+            </div>
         </div>
     </div>
 </div>
 
 @section Scripts {
-
     <partial name="_ValidationScriptsPartial" />
-
+    <partial name="_NotificationPartial" />
     <script>
-        document.addEventListener("DOMContentLoaded", function () {
-
-            const passwordInput =
-                document.getElementById("loginPassword");
-
-            const toggleButton =
-                document.getElementById("togglePassword");
-
-            toggleButton.addEventListener("click", function () {
-
-                if (passwordInput.type === "password") {
-                    passwordInput.type = "text";
-                    toggleButton.textContent = "Hide";
-                }
-                else {
-                    passwordInput.type = "password";
-                    toggleButton.textContent = "Show";
-                }
-
-            });
-
+        document.getElementById("togglePassword")?.addEventListener("click", function () {
+            const passwordInput = document.getElementById("loginPassword");
+            const isHidden = passwordInput.type === "password";
+            passwordInput.type = isHidden ? "text" : "password";
+            this.textContent = isHidden ? "Hide" : "Show";
         });
     </script>
 }
