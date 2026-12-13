@@ -19,7 +19,6 @@ namespace GymHub.Areas.Identity
         private readonly IRepository<ApplicationUserOtp> _applicationUserOtpRepository;
 
 
-
         public AccountController(
             UserManager<ApplicationUser> userManager,
             SignInManager<ApplicationUser> signInManager,
@@ -221,33 +220,7 @@ namespace GymHub.Areas.Identity
             return View();
         }
         [HttpPost]
-        public async Task<IActionResult> ForgotPassword(ForgotPasswordVM forgotPasswordVM)
-        {
-            if (!ModelState.IsValid)
-            {
-                return View(forgotPasswordVM);
-            }
-            var user = await _userManager.FindByEmailAsync(forgotPasswordVM.UserNameOrEmail) ??
-                       await _userManager.FindByNameAsync(forgotPasswordVM.UserNameOrEmail);
-            if (user == null)
-            {
-                TempData["Error"] = "If the account exists, an email has been sent.";
-                return RedirectToAction(nameof(Login));
-            }
-            var otp = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
-            var applicationUserOtp = new ApplicationUserOtp(user.Id, otp);
-            await _applicationUserOtpRepository.AddAsync(applicationUserOtp);
-            await _applicationUserOtpRepository.CommitAsync();
-            await _emailSender.SendEmailAsync(
-                user.Email,
-                "GymHub Reset password",
-                $"<h3>Use This {otp} to Reset Your Password</h3>"
-
-                );
-            TempData["Successful"] = "Please check your email";
-            return RedirectToAction(nameof(VerifyOtp), new { userId = user.Id });
-        }
-        [HttpGet]
+            [HttpGet]
         public IActionResult VerifyOtp(string userId)
         {
             return View(new VerifyOtpVM() { UserId = userId });

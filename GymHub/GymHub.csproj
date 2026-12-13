@@ -10,7 +10,9 @@
   <ItemGroup>
     <Folder Include="Areas\GymAdmin\" />
     <Folder Include="Areas\Customer\" />
+    <Folder Include="Areas\Identity\Controllers\Views\" />
     <Folder Include="Areas\SuperAdmin\" />
+    <Folder Include="asd\" />
   </ItemGroup>
 	
   <ItemGroup>

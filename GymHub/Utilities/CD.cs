@@ -12,8 +12,5 @@
         public const string IDENTITY_AREA = "Identity";
         public const string SUPERADMIN_AREA = "SuperAdmin";
 
-
-
-
     }
 }
