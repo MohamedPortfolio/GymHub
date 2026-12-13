@@ -1,0 +1,179 @@
+﻿body:has(.gymhub-auth-wrapper) {
+    background-color: #0b0d10;
+    margin-bottom: 0 !important;
+}
+
+    body:has(.gymhub-auth-wrapper) main {
+        padding-bottom: 0 !important;
+    }
+/*=================================*/
+.gymhub-auth-wrapper {
+    min-height: calc(100vh - 120px);
+    background: radial-gradient(circle at top right, rgba(229, 9, 20, 0.16), transparent 45%), radial-gradient(circle at bottom left, rgba(184, 7, 16, 0.12), transparent 45%), #0b0d10;
+}
+
+.gymhub-auth-card {
+    background-color: #14171d;
+    border: 1px solid rgba(229, 9, 20, 0.28);
+    border-radius: 1rem;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    overflow: hidden;
+}
+
+.gymhub-brand-panel {
+    background: linear-gradient(160deg, #101318 0%, #090b0e 100%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+@media (min-width: 992px) {
+    .gymhub-brand-panel {
+        border-bottom: none;
+        border-right: 1px solid rgba(255, 255, 255, 0.08);
+    }
+}
+
+.gymhub-red-divider {
+    width: 64px;
+    height: 3px;
+    background: linear-gradient(90deg, #e50914, #ff4d58);
+    border-radius: 2px;
+}
+
+.gymhub-eyebrow {
+    color: #ff3b47;
+    letter-spacing: 1.2px;
+}
+
+.gymhub-input {
+    background-color: #1c2028 !important;
+    border: 1px solid #2e3440 !important;
+    color: #f8f9fa !important;
+    color-scheme: dark;
+}
+
+    .gymhub-input::placeholder {
+        color: #7d8594;
+    }
+
+    .gymhub-input:focus {
+        border-color: #e50914 !important;
+        box-shadow: 0 0 0 0.2rem rgba(229, 9, 20, 0.22) !important;
+    }
+
+.gymhub-toggle-btn {
+    background-color: #1c2028;
+    border: 1px solid #2e3440;
+    border-left: none;
+    color: #adb5bd;
+}
+
+    .gymhub-toggle-btn:hover {
+        color: #ff3b47;
+        background-color: #242933;
+    }
+
+.gymhub-btn-primary {
+    background: linear-gradient(135deg, #e50914 0%, #b80710 100%);
+    border: none;
+    color: #ffffff;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+    .gymhub-btn-primary:hover {
+        filter: brightness(1.1);
+        transform: translateY(-1px);
+        color: #ffffff;
+    }
+
+.gymhub-btn-outline {
+    background-color: transparent;
+    border: 1px solid rgba(226, 232, 240, 0.25);
+    color: #e2e8f0;
+    font-weight: 600;
+    transition: all 0.15s ease;
+}
+
+    .gymhub-btn-outline:hover {
+        border-color: #e50914;
+        background-color: rgba(229, 9, 20, 0.12);
+        color: #ffffff;
+    }
+
+.gymhub-link-accent {
+    color: #ff3b47;
+    text-decoration: none;
+}
+
+    .gymhub-link-accent:hover {
+        color: #ff6b74;
+        text-decoration: underline;
+    }
+
+.gymhub-link-muted {
+    color: #9ca3af;
+    text-decoration: none;
+    transition: color 0.15s ease;
+}
+
+    .gymhub-link-muted:hover {
+        color: #e2e8f0;
+        text-decoration: underline;
+    }
+
+.gymhub-auth-card .form-check-input:checked {
+    background-color: #e50914;
+    border-color: #e50914;
+}
+
+.validation-summary-valid {
+    display: none;
+}
+.gymhub-brand-logo {
+    width: 100%;
+    max-width: 340px;
+    max-height: 290px;
+    object-fit: contain;
+}
+.gymhub-pagination-modern {
+    gap: 6px;
+}
+
+    .gymhub-pagination-modern .page-link {
+        background-color: #14171d;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: #cbd5e1;
+        border-radius: 0.65rem !important;
+        min-width: 40px;
+        height: 40px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.9rem;
+        font-weight: 500;
+        transition: all 0.2s ease;
+    }
+
+        .gymhub-pagination-modern .page-link:hover {
+            background-color: rgba(229, 9, 20, 0.14);
+            border-color: #e50914;
+            color: #ffffff;
+            transform: translateY(-1px);
+        }
+
+    .gymhub-pagination-modern .page-item.active .page-link {
+        background: linear-gradient(135deg, #e50914 0%, #b80710 100%);
+        border-color: #e50914;
+        color: #ffffff;
+        font-weight: 700;
+        box-shadow: 0 4px 14px rgba(229, 9, 20, 0.4);
+    }
+
+    .gymhub-pagination-modern .page-item.disabled .page-link {
+        background-color: #101318;
+        border-color: rgba(255, 255, 255, 0.05);
+        color: #525866;
+        transform: none;
+        cursor: not-allowed;
+    }

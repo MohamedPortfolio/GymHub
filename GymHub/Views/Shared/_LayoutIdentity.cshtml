@@ -1,0 +1,138 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - GymHub</title>
+
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" />
+    <link href="~/identity/css/style.css" rel="stylesheet" />
+</head>
+
+<body class="d-flex flex-column min-vh-100" style="background-color: #0b0d10; color: #f8f9fa; margin: 0;">
+
+    <!-- Header / Navbar -->
+    <header>
+        <nav class="navbar navbar-expand-lg navbar-dark py-3" style="background-color: #101318; border-bottom: 1px solid rgba(229, 9, 20, 0.25);">
+            <div class="container">
+                <a class="navbar-brand fw-bold fs-4"
+                   asp-area="Customer"
+                   asp-controller="Home"
+                   asp-action="Index">
+                    Gym<span style="color: #e50914;">Hub</span>
+                </a>
+
+                <button class="navbar-toggler" type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#gymNavbar"
+                        aria-controls="gymNavbar"
+                        aria-expanded="false"
+                        aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <div class="collapse navbar-collapse" id="gymNavbar">
+                    <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
+                        <li class="nav-item">
+                            <a class="nav-link text-light"
+                               asp-area="Customer"
+                               asp-controller="Home"
+                               asp-action="Index">
+                                Home
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-secondary"
+                               asp-area="Customer"
+                               asp-controller="Home"
+                               asp-action="About">
+                                About
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-secondary" href="#">
+                                Contact
+                            </a>
+                        </li>
+                        <li class="nav-item ms-lg-2">
+                            <a class="btn btn-sm gymhub-btn-outline px-3"
+                               asp-area="Identity"
+                               asp-controller="Account"
+                               asp-action="Login">
+                                Login
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="btn btn-sm gymhub-btn-primary px-3"
+                               asp-area="Identity"
+                               asp-controller="Account"
+                               asp-action="Register">
+                                Register
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main role="main" class="flex-grow-1">
+        @RenderBody()
+    </main>
+
+    <!-- Footer -->
+    <footer class="pt-5 pb-3 mt-auto" style="background-color: #101318; border-top: 1px solid rgba(255, 255, 255, 0.08);">
+        <div class="container">
+            <div class="row gy-4">
+                <div class="col-md-6">
+                    <div class="fw-bold fs-4 mb-2 text-light">
+                        Gym<span style="color: #e50914;">Hub</span>
+                    </div>
+                    <p class="text-secondary small mb-0" style="max-width: 380px;">
+                        Train harder, stay focused, and achieve your goals.
+                        Your fitness journey starts here.
+                    </p>
+                </div>
+
+                <div class="col-md-6 text-md-end">
+                    <h6 class="fw-semibold mb-3" style="color: #ff3b47;">Quick Links</h6>
+                    <div class="d-flex flex-wrap justify-content-md-end gap-3 small">
+                        <a asp-area="Customer" asp-controller="Home" asp-action="Index" class="gymhub-link-muted">Home</a>
+                        <a asp-area="Customer" asp-controller="Home" asp-action="Privacy" class="gymhub-link-muted">About</a>
+                        <a asp-area="Identity" asp-controller="Account" asp-action="Login" class="gymhub-link-muted">Login</a>
+                        <a asp-area="Identity" asp-controller="Account" asp-action="Register" class="gymhub-link-muted">Register</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="border-top border-secondary border-opacity-25 mt-4 pt-3 text-center text-secondary small">
+                © 2026 GymHub. All Rights Reserved.
+            </div>
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+
+    @if (TempData["Successful"] != null)
+    {
+        <script>
+                toastr.options = { positionClass: "toast-top-right", timeOut: 4000 };
+                toastr.success(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(TempData["Successful"])));
+        </script>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <script>
+                toastr.options = { positionClass: "toast-top-right", timeOut: 4000 };
+                toastr.error(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(TempData["Error"])));
+        </script>
+    }
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,52 +1,46 @@
-﻿using System.ComponentModel.DataAnnotations;
-using GymHub.Models;
-
-namespace GymHub.ViewModel
+﻿namespace GymHub.ViewModel
 {
     public class RegisterVM
     {
-        [Required(ErrorMessage = "First name is required")]
-        [StringLength(50, MinimumLength = 2,
-            ErrorMessage = "First name must be between 2 and 50 characters")]
-        public string FName { get; set; }
+        [Required]
+        [MaxLength(50)]
+        public string FName { get; set; } = string.Empty;
 
-        [Required(ErrorMessage = "Last name is required")]
-        [StringLength(50, MinimumLength = 2,
-            ErrorMessage = "Last name must be between 2 and 50 characters")]
-        public string LName { get; set; }
+        [Required]
+        [MaxLength(50)]
+        public string LName { get; set; } = string.Empty;
 
-        [Required(ErrorMessage = "Email is required")]
-        [EmailAddress(ErrorMessage = "Please enter a valid email address")]
-        public string Email { get; set; }
+        [Required]
+        [EmailAddress]
+        public string Email { get; set; } = string.Empty;
 
-        [Required(ErrorMessage = "Username is required")]
-        [StringLength(30, MinimumLength = 3,
-            ErrorMessage = "Username must be between 3 and 30 characters")]
-        public string UserName { get; set; }
+        [Required]
+        [MaxLength(50)]
+        public string UserName { get; set; } = string.Empty;
 
-        [Required(ErrorMessage = "Please select your gender")]
+        [Required]
         public Gender Gender { get; set; }
 
-        [Required(ErrorMessage = "Birth date is required")]
+        [Required]
+        [DataType(DataType.Date)]
         public DateOnly BirthDate { get; set; }
 
-        [Required(ErrorMessage = "Address is required")]
-        public string Address { get; set; }
+        [Required]
+        [MaxLength(200)]
+        public string Address { get; set; } = string.Empty;
 
-        [Phone(ErrorMessage = "Please enter a valid phone number")]
-        [DataType(DataType.PhoneNumber)]
-        public string? Phone { get; set; }
+        [Required]
+        [Phone]
+        [MaxLength(20)]
+        public string Phone { get; set; } = string.Empty;
 
-        [Required(ErrorMessage = "Password is required")]
+        [Required]
         [DataType(DataType.Password)]
-        [StringLength(100, MinimumLength = 8,
-            ErrorMessage = "Password must be at least 8 characters")]
-        public string Password { get; set; }
+        public string Password { get; set; } = string.Empty;
 
-        [Required(ErrorMessage = "Please confirm your password")]
+        [Required]
         [DataType(DataType.Password)]
-        [Compare(nameof(Password),
-            ErrorMessage = "Passwords do not match")]
-        public string ConfirmPassword { get; set; }
+        [Compare(nameof(Password))]
+        public string ConfirmPassword { get; set; } = string.Empty; // = string.Empty; بيخفي خط التحذير الاخضر
     }
 }

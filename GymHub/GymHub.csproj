@@ -9,8 +9,9 @@
 	
   <ItemGroup>
     <Folder Include="Areas\GymAdmin\" />
-    <Folder Include="Areas\Customer\" />
     <Folder Include="Areas\SuperAdmin\" />
+    <Folder Include="wwwroot\Customer\js\" />
+    <Folder Include="wwwroot\Identity\js\" />
   </ItemGroup>
 	
   <ItemGroup>

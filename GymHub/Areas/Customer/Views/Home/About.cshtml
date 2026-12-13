@@ -1,0 +1,123 @@
+﻿@{
+    ViewData["Title"] = "About GymHub";
+}
+
+<section class="py-5" style="background: radial-gradient(circle at top right, rgba(229, 9, 20, 0.14), transparent 45%), #0b0d10; color: #f8f9fa;">
+    <div class="container py-4">
+
+        <!-- Hero Section -->
+        <div class="row align-items-center g-5 mb-5">
+            <div class="col-lg-7">
+                <span class="text-uppercase fw-semibold small" style="color: #ff3b47; letter-spacing: 1.2px;">
+                    About GymHub
+                </span>
+                <h1 class="display-5 fw-bold mt-2 mb-3">
+                    One Platform. Every Gym. <span style="color: #e50914;">Your Fitness Journey.</span>
+                </h1>
+                <p class="text-secondary fs-6 lh-lg mb-4">
+                    GymHub is a unified multi-gym platform built to connect athletes and fitness enthusiasts with top gyms
+                    across different areas. Whether you're looking for the right membership, a specialized coach, or
+                    fitness gear — everything you need is in one place.
+                </p>
+                <div class="d-flex flex-wrap gap-3">
+                    <a asp-area="Customer"
+                       asp-controller="Home"
+                       asp-action="Index"
+                       class="btn px-4 py-2 fw-bold text-white"
+                       style="background: linear-gradient(135deg, #e50914 0%, #b80710 100%); border: none;">
+                        Explore Gyms
+                    </a>
+                    <a asp-area="Identity"
+                       asp-controller="Account"
+                       asp-action="Register"
+                       class="btn btn-outline-light px-4 py-2 fw-semibold">
+                        Join GymHub
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-lg-5 text-center">
+                <div class="p-4 rounded-4" style="background-color: #14171d; border: 1px solid rgba(229, 9, 20, 0.25);">
+                    <img src="~/Identity/Images/GymHubLogo.png"
+                         alt="GymHub Logo"
+                         class="img-fluid"
+                         style="max-height: 260px; object-fit: contain;" />
+                </div>
+            </div>
+        </div>
+
+        <!-- Features Grid -->
+        <div class="text-center mb-4 pt-3">
+            <span class="text-uppercase fw-semibold small" style="color: #ff3b47; letter-spacing: 1.2px;">
+                Why Choose Us
+            </span>
+            <h2 class="fw-bold mt-1">Everything You Need to Train Smarter</h2>
+        </div>
+
+        <div class="row g-4 mb-5">
+            <div class="col-md-6 col-lg-3">
+                <div class="card h-100 p-4 rounded-4" style="background-color: #14171d; border: 1px solid rgba(255,255,255,0.08);">
+                    <div class="fs-2 mb-3" style="color: #e50914;">
+                        <i class="bi bi-geo-alt-fill"></i>
+                    </div>
+                    <h5 class="text-light fw-bold">Multiple Gyms & Branches</h5>
+                    <p class="text-secondary small mb-0">
+                        Search and filter gyms by governorate, area, price, and verified member ratings — open 24/7 year-round.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+                <div class="card h-100 p-4 rounded-4" style="background-color: #14171d; border: 1px solid rgba(255,255,255,0.08);">
+                    <div class="fs-2 mb-3" style="color: #e50914;">
+                        <i class="bi bi-person-badge-fill"></i>
+                    </div>
+                    <h5 class="text-light fw-bold">Sections & Coaches</h5>
+                    <p class="text-secondary small mb-0">
+                        Explore specialized training departments like Bodybuilding, Fitness, Yoga, and Marathon with dedicated coaches.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+                <div class="card h-100 p-4 rounded-4" style="background-color: #14171d; border: 1px solid rgba(255,255,255,0.08);">
+                    <div class="fs-2 mb-3" style="color: #e50914;">
+                        <i class="bi bi-card-checklist"></i>
+                    </div>
+                    <h5 class="text-light fw-bold">Flexible Packages</h5>
+                    <p class="text-secondary small mb-0">
+                        Choose monthly or annual plans with perks including guest invitations, freeze days, massage, and spa access.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+                <div class="card h-100 p-4 rounded-4" style="background-color: #14171d; border: 1px solid rgba(255,255,255,0.08);">
+                    <div class="fs-2 mb-3" style="color: #e50914;">
+                        <i class="bi bi-bag-check-fill"></i>
+                    </div>
+                    <h5 class="text-light fw-bold">Unified Cart & Store</h5>
+                    <p class="text-secondary small mb-0">
+                        Subscribe to a package, book a personal coach, and shop gym products all in one seamless checkout.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom CTA -->
+        <div class="p-4 p-lg-5 rounded-4 text-center" style="background: linear-gradient(135deg, #161a22 0%, #101318 100%); border: 1px solid rgba(229, 9, 20, 0.28);">
+            <h3 class="fw-bold mb-2">Ready to Start Your Fitness Journey?</h3>
+            <p class="text-secondary small mb-4">
+                Create your free GymHub account today and find the gym that fits your goals.
+            </p>
+            <a asp-area="Identity"
+               asp-controller="Account"
+               asp-action="Register"
+               class="btn px-4 py-2 fw-bold text-white"
+               style="background: linear-gradient(135deg, #e50914 0%, #b80710 100%); border: none;">
+                CREATE ACCOUNT
+            </a>
+        </div>
+
+    </div>
+</section>

@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Identity.UI.Services;
 using System.Net;
 using System.Net.Mail;
+
 namespace GymHub.Utilities
 {
     public class EmailSender : IEmailSender
@@ -30,4 +31,5 @@ namespace GymHub.Utilities
             return client.SendMailAsync(message);
         }
     }
+
 }

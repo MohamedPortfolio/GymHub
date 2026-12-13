@@ -3,337 +3,224 @@
 @{
     ViewData["Title"] = "Register";
 }
+<link href="~/identity/css/style.css" rel="stylesheet" asp-append-version="true" />
 
-<div class="gym-auth-page">
-    <div class="gym-auth-card">
+<div class="gymhub-auth-wrapper d-flex align-items-center py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-12 col-xl-11">
+                <div class="card gymhub-auth-card">
+                    <div class="row g-0">
 
-        <!-- Brand Section -->
-        <div class="gym-auth-brand">
+                        <!-- Brand / Logo Side -->
+                        <div class="col-lg-5 gymhub-brand-panel d-flex flex-column justify-content-center align-items-center text-center p-4">
+                            <img src="~/Identity/Images/GymHubLogo.png"
+                                 alt="GymHub Logo"
+                                 class="img-fluid gymhub-brand-logo mb-2" />
 
-            <div class="gym-logo-image">
-                <img src="~/Images/gymhub-logo.webp"
-                     alt="GymHub Logo" />
-            </div>
+                            <div class="gymhub-red-divider my-3"></div>
 
-            <div class="gym-logo-line"></div>
-
-            <div class="gym-brand-description">
-                Your fitness journey starts here.
-                Train harder, stay focused, and achieve your goals.
-            </div>
-
-        </div>
-
-        <!-- Register Form Section -->
-        <div class="gym-auth-content">
-
-            <div class="gym-auth-heading">
-                <small>JOIN THE COMMUNITY</small>
-                <h2>Create Account</h2>
-                <p>Become a part of GymHub today.</p>
-            </div>
-
-            <form asp-area="Identity"
-                  asp-controller="Account"
-                  asp-action="Register"
-                  method="post">
-
-                @Html.AntiForgeryToken()
-
-                <div asp-validation-summary="ModelOnly"
-                     class="gym-auth-summary">
-                </div>
-
-                <!-- Personal Information -->
-                <div class="gym-auth-section">
-                    Personal Information
-                </div>
-
-                <div class="row">
-
-                    <!-- First Name -->
-                    <div class="col-md-6">
-                        <div class="gym-auth-field">
-
-                            <label asp-for="FName">First Name</label>
-
-                            <input asp-for="FName"
-                                   class="gym-auth-input"
-                                   placeholder="First name" />
-
-                            <span asp-validation-for="FName"
-                                  class="gym-auth-error">
-                            </span>
-
+                            <p class="text-secondary small mb-0">
+                                Join GymHub today. Explore top gyms, book coaches, and track your fitness journey in one place.
+                            </p>
                         </div>
-                    </div>
 
-                    <!-- Last Name -->
-                    <div class="col-md-6">
-                        <div class="gym-auth-field">
-
-                            <label asp-for="LName">Last Name</label>
-
-                            <input asp-for="LName"
-                                   class="gym-auth-input"
-                                   placeholder="Last name" />
-
-                            <span asp-validation-for="LName"
-                                  class="gym-auth-error">
-                            </span>
-
-                        </div>
-                    </div>
-
-                    <!-- Username -->
-                    <div class="col-md-6">
-                        <div class="gym-auth-field">
-
-                            <label asp-for="UserName">Username</label>
-
-                            <input asp-for="UserName"
-                                   class="gym-auth-input"
-                                   placeholder="Username"
-                                   autocomplete="username" />
-
-                            <span asp-validation-for="UserName"
-                                  class="gym-auth-error">
-                            </span>
-
-                        </div>
-                    </div>
-
-                    <!-- Gender -->
-                    <div class="col-md-6">
-                        <div class="gym-auth-field">
-
-                            <label asp-for="Gender">Gender</label>
-
-                            <select asp-for="Gender"
-                                    asp-items="Html.GetEnumSelectList<GymHub.Models.Gender>()"
-                                    class="gym-auth-input">
-
-                                <option value="">Select Gender</option>
-
-                            </select>
-
-                            <span asp-validation-for="Gender"
-                                  class="gym-auth-error">
-                            </span>
-
-                        </div>
-                    </div>
-
-                    <!-- Birth Date -->
-                    <div class="col-md-6">
-                        <div class="gym-auth-field">
-
-                            <label asp-for="BirthDate">Birth Date</label>
-
-                            <input asp-for="BirthDate"
-                                   type="date"
-                                   class="gym-auth-input" />
-
-                            <span asp-validation-for="BirthDate"
-                                  class="gym-auth-error">
-                            </span>
-
-                        </div>
-                    </div>
-
-                    <!-- Phone -->
-                    <div class="col-md-6">
-                        <div class="gym-auth-field">
-
-                            <label asp-for="Phone">Phone</label>
-
-                            <input asp-for="Phone"
-                                   type="tel"
-                                   class="gym-auth-input"
-                                   placeholder="+20 1XXXXXXXXX" />
-
-                            <span asp-validation-for="Phone"
-                                  class="gym-auth-error">
-                            </span>
-
-                        </div>
-                    </div>
-
-                    <!-- Email -->
-                    <div class="col-12">
-                        <div class="gym-auth-field">
-
-                            <label asp-for="Email">Email</label>
-
-                            <input asp-for="Email"
-                                   type="email"
-                                   class="gym-auth-input"
-                                   placeholder="example@email.com"
-                                   autocomplete="email" />
-
-                            <span asp-validation-for="Email"
-                                  class="gym-auth-error">
-                            </span>
-
-                        </div>
-                    </div>
-
-                    <!-- Address -->
-                    <div class="col-12">
-                        <div class="gym-auth-field">
-
-                            <label asp-for="Address">Address</label>
-
-                            <input asp-for="Address"
-                                   class="gym-auth-input"
-                                   placeholder="Your address" />
-
-                            <span asp-validation-for="Address"
-                                  class="gym-auth-error">
-                            </span>
-
-                        </div>
-                    </div>
-
-                </div>
-
-                <!-- Account Security -->
-                <div class="gym-auth-section">
-                    Account Security
-                </div>
-
-                <div class="row">
-
-                    <!-- Password -->
-                    <div class="col-md-6">
-                        <div class="gym-auth-field">
-
-                            <label asp-for="Password">Password</label>
-
-                            <div class="password-wrapper">
-
-                                <input asp-for="Password"
-                                       type="password"
-                                       id="registerPassword"
-                                       class="gym-auth-input"
-                                       placeholder="Password"
-                                       autocomplete="new-password" />
-
-                                <button type="button"
-                                        class="toggle-password"
-                                        id="toggleRegisterPassword">
-                                    Show
-                                </button>
-
+                        <!-- Register Form Side -->
+                        <div class="col-lg-7 p-4 p-lg-5">
+                            <div class="mb-4">
+                                <span class="text-uppercase fw-semibold small gymhub-eyebrow">
+                                    Join Us
+                                </span>
+                                <h2 class="text-light fw-bold mt-1 mb-1">Create Your Account</h2>
+                                <p class="text-secondary small mb-0">Fill in your details to get started.</p>
                             </div>
 
-                            <span asp-validation-for="Password"
-                                  class="gym-auth-error">
-                            </span>
+                            <form asp-area="Identity"
+                                  asp-controller="Account"
+                                  asp-action="Register"
+                                  method="post">
 
+                                <div asp-validation-summary="ModelOnly"
+                                     class="alert alert-danger py-2 small"
+                                     role="alert">
+                                </div>
+
+                                <!-- First & Last Name -->
+                                <div class="row g-3 mb-3">
+                                    <div class="col-sm-6">
+                                        <label asp-for="FName" class="form-label text-light small fw-semibold">
+                                            First Name
+                                        </label>
+                                        <input asp-for="FName"
+                                               class="form-control gymhub-input"
+                                               placeholder="First name" />
+                                        <span asp-validation-for="FName" class="text-danger small"></span>
+                                    </div>
+
+                                    <div class="col-sm-6">
+                                        <label asp-for="LName" class="form-label text-light small fw-semibold">
+                                            Last Name
+                                        </label>
+                                        <input asp-for="LName"
+                                               class="form-control gymhub-input"
+                                               placeholder="Last name" />
+                                        <span asp-validation-for="LName" class="text-danger small"></span>
+                                    </div>
+                                </div>
+
+                                <!-- Username & Email -->
+                                <div class="row g-3 mb-3">
+                                    <div class="col-sm-6">
+                                        <label asp-for="UserName" class="form-label text-light small fw-semibold">
+                                            Username
+                                        </label>
+                                        <input asp-for="UserName"
+                                               class="form-control gymhub-input"
+                                               placeholder="Choose a username"
+                                               autocomplete="username" />
+                                        <span asp-validation-for="UserName" class="text-danger small"></span>
+                                    </div>
+
+                                    <div class="col-sm-6">
+                                        <label asp-for="Email" class="form-label text-light small fw-semibold">
+                                            Email
+                                        </label>
+                                        <input asp-for="Email"
+                                               class="form-control gymhub-input"
+                                               placeholder="name@example.com"
+                                               autocomplete="email" />
+                                        <span asp-validation-for="Email" class="text-danger small"></span>
+                                    </div>
+                                </div>
+
+                                <!-- Phone & Gender -->
+                                <div class="row g-3 mb-3">
+                                    <div class="col-sm-6">
+                                        <label asp-for="Phone" class="form-label text-light small fw-semibold">
+                                            Phone
+                                        </label>
+                                        <input asp-for="Phone"
+                                               class="form-control gymhub-input"
+                                               placeholder="Enter phone number"
+                                               autocomplete="tel" />
+                                        <span asp-validation-for="Phone" class="text-danger small"></span>
+                                    </div>
+
+                                    <div class="col-sm-6">
+                                        <label asp-for="Gender" class="form-label text-light small fw-semibold">
+                                            Gender
+                                        </label>
+                                        <select asp-for="Gender"
+                                                asp-items="Html.GetEnumSelectList<GymHub.Models.Gender>()"
+                                                class="form-select gymhub-input">
+                                            <option value="">-- Select Gender --</option>
+                                        </select>
+                                        <span asp-validation-for="Gender" class="text-danger small"></span>
+                                    </div>
+                                </div>
+
+                                <!-- BirthDate & Address -->
+                                <div class="row g-3 mb-3">
+                                    <div class="col-sm-5">
+                                        <label asp-for="BirthDate" class="form-label text-light small fw-semibold">
+                                            Birth Date
+                                        </label>
+                                        <input asp-for="BirthDate"
+                                               type="date"
+                                               class="form-control gymhub-input" />
+                                        <span asp-validation-for="BirthDate" class="text-danger small"></span>
+                                    </div>
+
+                                    <div class="col-sm-7">
+                                        <label asp-for="Address" class="form-label text-light small fw-semibold">
+                                            Address
+                                        </label>
+                                        <input asp-for="Address"
+                                               class="form-control gymhub-input"
+                                               placeholder="City, Street..." />
+                                        <span asp-validation-for="Address" class="text-danger small"></span>
+                                    </div>
+                                </div>
+
+                                <!-- Password & Confirm Password -->
+                                <div class="row g-3 mb-4">
+                                    <div class="col-sm-6">
+                                        <label asp-for="Password" class="form-label text-light small fw-semibold">
+                                            Password
+                                        </label>
+                                        <div class="input-group">
+                                            <input asp-for="Password"
+                                                   id="registerPassword"
+                                                   class="form-control gymhub-input"
+                                                   placeholder="Password"
+                                                   autocomplete="new-password" />
+                                            <button type="button"
+                                                    class="btn gymhub-toggle-btn px-3 toggle-pwd-btn"
+                                                    data-target="registerPassword">
+                                                Show
+                                            </button>
+                                        </div>
+                                        <span asp-validation-for="Password" class="text-danger small"></span>
+                                    </div>
+
+                                    <div class="col-sm-6">
+                                        <label asp-for="ConfirmPassword" class="form-label text-light small fw-semibold">
+                                            Confirm Password
+                                        </label>
+                                        <div class="input-group">
+                                            <input asp-for="ConfirmPassword"
+                                                   id="registerConfirmPassword"
+                                                   class="form-control gymhub-input"
+                                                   placeholder="Confirm password"
+                                                   autocomplete="new-password" />
+                                            <button type="button"
+                                                    class="btn gymhub-toggle-btn px-3 toggle-pwd-btn"
+                                                    data-target="registerConfirmPassword">
+                                                Show
+                                            </button>
+                                        </div>
+                                        <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                                    </div>
+                                </div>
+
+                                <!-- Submit & Login Link -->
+                                <div class="d-grid gap-2 mb-3">
+                                    <button type="submit" class="btn gymhub-btn-primary py-2">
+                                        CREATE ACCOUNT
+                                    </button>
+                                </div>
+
+                                <div class="border-top border-secondary border-opacity-25 pt-3 text-center small">
+                                    <span class="text-secondary">Already have an account? </span>
+                                    <a asp-area="Identity"
+                                       asp-controller="Account"
+                                       asp-action="Login"
+                                       class="gymhub-link-accent fw-semibold">
+                                        Login
+                                    </a>
+                                </div>
+
+                            </form>
                         </div>
+
                     </div>
-
-                    <!-- Confirm Password -->
-                    <div class="col-md-6">
-                        <div class="gym-auth-field">
-
-                            <label asp-for="ConfirmPassword">
-                                Confirm Password
-                            </label>
-
-                            <div class="password-wrapper">
-
-                                <input asp-for="ConfirmPassword"
-                                       type="password"
-                                       id="registerConfirmPassword"
-                                       class="gym-auth-input"
-                                       placeholder="Confirm password"
-                                       autocomplete="new-password" />
-
-                                <button type="button"
-                                        class="toggle-password"
-                                        id="toggleRegisterConfirmPassword">
-                                    Show
-                                </button>
-
-                            </div>
-
-                            <span asp-validation-for="ConfirmPassword"
-                                  class="gym-auth-error">
-                            </span>
-
-                        </div>
-                    </div>
-
                 </div>
-
-                <!-- Create Account Button -->
-                <button type="submit"
-                        class="gym-auth-button">
-                    CREATE ACCOUNT
-                </button>
-
-                <!-- Login Button -->
-                <div class="gym-auth-footer">
-
-                    <p>Already have an account?</p>
-
-                    <a href="/Identity/Account/Login"
-                       class="gym-auth-secondary-button">
-                        LOGIN
-                    </a>
-
-                </div>
-
-            </form>
-
+            </div>
         </div>
     </div>
 </div>
 
 @section Scripts {
-
     <partial name="_ValidationScriptsPartial" />
 
     <script>
-        document.addEventListener("DOMContentLoaded", function () {
-
-            function setupPasswordToggle(inputId, buttonId) {
-
-                const passwordInput =
-                    document.getElementById(inputId);
-
-                const toggleButton =
-                    document.getElementById(buttonId);
-
-                if (!passwordInput || !toggleButton)
-                    return;
-
-                toggleButton.addEventListener("click", function () {
-
-                    if (passwordInput.type === "password") {
-                        passwordInput.type = "text";
-                        toggleButton.textContent = "Hide";
-                    }
-                    else {
-                        passwordInput.type = "password";
-                        toggleButton.textContent = "Show";
-                    }
-
-                });
-            }
-
-            setupPasswordToggle(
-                "registerPassword",
-                "toggleRegisterPassword"
-            );
-
-            setupPasswordToggle(
-                "registerConfirmPassword",
-                "toggleRegisterConfirmPassword"
-            );
-
+        document.querySelectorAll(".toggle-pwd-btn").forEach(btn => {
+            btn.addEventListener("click", function () {
+                const input = document.getElementById(this.dataset.target);
+                const isHidden = input.type === "password";
+                input.type = isHidden ? "text" : "password";
+                this.textContent = isHidden ? "Hide" : "Show";
+            });
         });
     </script>
 }

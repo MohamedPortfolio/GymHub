@@ -1,105 +1,98 @@
-﻿```cshtml
-@model GymHub.ViewModel.ResendEmailConfirmationVM
-
+﻿@model GymHub.ViewModel.ResendEmailConfirmationVM
 @{
-    ViewData["Title"] = "Resend Email Confirmation";
+    ViewData["Title"] = "Confirm Email";
 }
+<link href="~/identity/css/style.css" rel="stylesheet" asp-append-version="true" />
 
-<div class="gym-auth-page">
+<div class="gymhub-auth-wrapper d-flex align-items-center py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-12 col-md-11 col-lg-11 col-xl-10">
+                <div class="card gymhub-auth-card">
+                    <div class="row g-0">
 
-    <div class="gym-auth-card">
+                        <!-- Brand / Logo Side -->
+                        <div class="col-lg-6 gymhub-brand-panel d-flex flex-column justify-content-center align-items-center text-center p-3">
+                            <img src="~/Identity/Images/GymHubLogo.png"
+                                 alt="GymHub Logo"
+                                 class="img-fluid gymhub-brand-logo mb-2" />
 
-        <!-- Brand Section -->
-        <div class="gym-auth-brand">
+                            <div class="gymhub-red-divider my-3"></div>
 
-            <div class="gym-logo">
-                GYM<span>HUB</span>
-            </div>
+                            <p class="text-secondary small mb-0">
+                                Verify your email address to activate your GymHub account and start your fitness journey.
+                            </p>
+                        </div>
 
-            <div class="gym-logo-line"></div>
+                        <!-- Form Side -->
+                        <div class="col-lg-6 p-4 p-lg-5 d-flex flex-column justify-content-center">
+                            <div class="mb-4">
+                                <span class="text-uppercase fw-semibold small gymhub-eyebrow">
+                                    Account Verification
+                                </span>
+                                <h2 class="text-light fw-bold mt-1 mb-1">Confirm Your Email</h2>
+                                <p class="text-secondary small mb-0">
+                                    Enter your username or email and we'll send you a new confirmation link.
+                                </p>
+                            </div>
 
-            <div class="gym-tagline">
-                EMAIL <span>VERIFICATION</span>
-            </div>
+                            <form asp-area="Identity"
+                                  asp-controller="Account"
+                                  asp-action="ResendEmailConfirmation"
+                                  method="post">
 
-            <div class="gym-barbell">
-                <span class="plate"></span>
-                <span class="plate small"></span>
-                <span class="bar"></span>
-                <span class="plate small"></span>
-                <span class="plate"></span>
-            </div>
+                                <div asp-validation-summary="ModelOnly"
+                                     class="alert alert-danger py-2 small"
+                                     role="alert">
+                                </div>
 
-            <p class="gym-brand-description">
-                Keep your account secure.
-                Confirm your email address to access your GymHub account.
-            </p>
+                                <!-- Username or Email -->
+                                <div class="mb-4">
+                                    <label asp-for="UserNameOrEmail" class="form-label text-light small fw-semibold">
+                                        Username or Email
+                                    </label>
+                                    <input asp-for="UserNameOrEmail"
+                                           class="form-control gymhub-input"
+                                           placeholder="Enter username or email"
+                                           autocomplete="username" />
+                                    <span asp-validation-for="UserNameOrEmail" class="text-danger small"></span>
+                                </div>
 
-        </div>
+                                <!-- Action Buttons -->
+                                <div class="d-grid gap-2 mb-4">
+                                    <button type="submit" class="btn gymhub-btn-primary py-2">
+                                        SEND CONFIRMATION LINK
+                                    </button>
 
-        <!-- Form Section -->
-        <div class="gym-auth-content">
+                                    <a asp-area="Identity"
+                                       asp-controller="Account"
+                                       asp-action="Login"
+                                       class="btn gymhub-btn-outline py-2">
+                                        Back to Login
+                                    </a>
+                                </div>
 
-            <div class="gym-auth-heading">
+                                <!-- Register Link -->
+                                <div class="border-top border-secondary border-opacity-25 pt-3 text-center small">
+                                    <span class="text-secondary">Don't have an account? </span>
+                                    <a asp-area="Identity"
+                                       asp-controller="Account"
+                                       asp-action="Register"
+                                       class="gymhub-link-accent fw-semibold">
+                                        Create Account
+                                    </a>
+                                </div>
 
-                <small>GYMHUB ACCOUNT</small>
+                            </form>
+                        </div>
 
-                <h2>Resend Confirmation</h2>
-
-                <p>
-                    Didn't receive your confirmation email?
-                    Enter your username or email below.
-                </p>
-
-            </div>
-
-            <form asp-area="Identity"
-                  asp-controller="Account"
-                  asp-action="ResendEmailConfirmation"
-                  method="post">
-
-                <div asp-validation-summary="ModelOnly"
-                     class="gym-auth-summary">
+                    </div>
                 </div>
-
-                <div class="gym-auth-field">
-
-                    <label asp-for="UserNameOrEmail">
-                        USERNAME OR EMAIL
-                    </label>
-
-                    <input asp-for="UserNameOrEmail"
-                           class="gym-auth-input"
-                           placeholder="Enter your username or email"
-                           autocomplete="username" />
-
-                    <span asp-validation-for="UserNameOrEmail"
-                          class="gym-auth-error">
-                    </span>
-
-                </div>
-
-                <button type="submit" class="gym-auth-button">
-                    RESEND CONFIRMATION EMAIL
-                </button>
-
-            </form>
-
-            <div class="gym-auth-extra-links">
-                <a href="/Identity/Account/ResendEmailConfirmation"
-                   class="gym-auth-secondary-button">
-                    Confirm Email
-                </a>
-
             </div>
-
         </div>
-
     </div>
-
 </div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
 }
-```
