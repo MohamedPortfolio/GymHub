@@ -16,7 +16,6 @@ namespace GymHub.Areas.Identity
         private readonly IRepository<Models.Customer> _customerRepository;
         private readonly IRepository<Cart> _cartRepository;
         private readonly IRepository<ApplicationUserOtp> _applicationUserOtpRepository;
-
         public AccountController(
             UserManager<ApplicationUser> userManager,
             SignInManager<ApplicationUser> signInManager,
