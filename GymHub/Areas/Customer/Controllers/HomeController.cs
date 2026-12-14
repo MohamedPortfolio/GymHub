@@ -1,5 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
-
+﻿
 namespace GymHub.Areas.Customer.Controllers
 {
     [Area(CD.CUSTOMER_AREA)]

@@ -6,11 +6,17 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UserSecretsId>24856560-4271-4ef5-9614-9928aefbfeca</UserSecretsId>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="wwwroot - Copy\**" />
+    <Content Remove="wwwroot - Copy\**" />
+    <EmbeddedResource Remove="wwwroot - Copy\**" />
+    <None Remove="wwwroot - Copy\**" />
+  </ItemGroup>
 	
   <ItemGroup>
-    <Folder Include="Areas\GymAdmin\" />
-    <Folder Include="Areas\SuperAdmin\" />
     <Folder Include="wwwroot\Customer\js\" />
+    <Folder Include="wwwroot\Admin\js\" />
     <Folder Include="wwwroot\Identity\js\" />
   </ItemGroup>
 	
