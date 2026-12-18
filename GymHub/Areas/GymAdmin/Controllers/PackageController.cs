@@ -1,15 +1,9 @@
-﻿
-using GymHub.Data;
-using GymHub.Models;
-using GymHub.Repositories;
-using GymHub.ViewModel;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
 
 namespace GymHub.Areas.GymAdmin.Controllers
 {
-    [Area(CD.GYM_ADMIN)]
+    [Area(CD.GYMADMIN_AREA)]
+    [Authorize(Roles = CD.GYM_ADMIN)]
     public class PackageController : Controller
     {
         private readonly IRepository<Package> _packageRepository;
@@ -23,29 +17,16 @@ namespace GymHub.Areas.GymAdmin.Controllers
             _sectionRepository = sectionRepository;
         }
 
-        // Load Sections Dropdown
         private async Task LoadSections(int? selectedSectionId = null)
         {
             var sections = await _sectionRepository.GetListAsync();
-
-            ViewBag.Sections = new SelectList(
-                sections,
-                "Id",
-                "Name",
-                selectedSectionId
-            );
+            ViewBag.Sections = new SelectList(sections, "Id", "Name", selectedSectionId);
         }
 
-        // Index
         [HttpGet]
         public async Task<IActionResult> Index()
         {
-            var packages = await _packageRepository.GetListAsync(
-                includes: new System.Linq.Expressions.Expression<Func<Package, object>>[]
-                {
-                    p => p.Section
-                }
-            );
+            var packages = await _packageRepository.GetListAsync(includes: [p => p.Section]);
 
             var packageVM = packages.Select(p => new PackageVM
             {
@@ -65,7 +46,6 @@ namespace GymHub.Areas.GymAdmin.Controllers
             return View(packageVM);
         }
 
-        // Create GET
         [HttpGet]
         public async Task<IActionResult> Create()
         {
@@ -73,29 +53,12 @@ namespace GymHub.Areas.GymAdmin.Controllers
             return View();
         }
 
-        // Create POST
         [HttpPost]
-        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(PackageVM packageVM)
         {
-            if (packageVM.SectionId <= 0)
+            if (packageVM.SectionId <= 0 || !await _sectionRepository.AnyAsync(s => s.Id == packageVM.SectionId))
             {
-                ModelState.AddModelError(
-                    "SectionId",
-                    "Please select a Section."
-                );
-            }
-
-            var sectionExists = await _sectionRepository.AnyAsync(
-                s => s.Id == packageVM.SectionId
-            );
-
-            if (!sectionExists)
-            {
-                ModelState.AddModelError(
-                    "SectionId",
-                    "Please select an existing Section."
-                );
+                ModelState.AddModelError("SectionId", "Please select an existing Section.");
             }
 
             if (!ModelState.IsValid)
@@ -121,21 +84,17 @@ namespace GymHub.Areas.GymAdmin.Controllers
             await _packageRepository.CommitAsync();
 
             TempData["Successful"] = "Package Created Successfully";
-
             return RedirectToAction(nameof(Index));
         }
 
-        // Edit GET
         [HttpGet]
         public async Task<IActionResult> Edit(int id)
         {
-            var package = await _packageRepository.GetOneAsync(
-                p => p.Id == id
-            );
-
+            var package = await _packageRepository.GetOneAsync(p => p.Id == id);
             if (package == null)
             {
-                return NotFound();
+                TempData["Error"] = "Package Not Found";
+                return RedirectToAction(nameof(Index));
             }
 
             var packageVM = new PackageVM
@@ -153,33 +112,15 @@ namespace GymHub.Areas.GymAdmin.Controllers
             };
 
             await LoadSections(package.SectionId);
-
             return View(packageVM);
         }
 
-        // Edit POST
         [HttpPost]
-        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(PackageVM packageVM)
         {
-            if (packageVM.SectionId <= 0)
+            if (packageVM.SectionId <= 0 || !await _sectionRepository.AnyAsync(s => s.Id == packageVM.SectionId))
             {
-                ModelState.AddModelError(
-                    "SectionId",
-                    "Please select a Section."
-                );
-            }
-
-            var sectionExists = await _sectionRepository.AnyAsync(
-                s => s.Id == packageVM.SectionId
-            );
-
-            if (!sectionExists)
-            {
-                ModelState.AddModelError(
-                    "SectionId",
-                    "Please select an existing Section."
-                );
+                ModelState.AddModelError("SectionId", "Please select an existing Section.");
             }
 
             if (!ModelState.IsValid)
@@ -188,13 +129,11 @@ namespace GymHub.Areas.GymAdmin.Controllers
                 return View(packageVM);
             }
 
-            var package = await _packageRepository.GetOneAsync(
-                p => p.Id == packageVM.Id
-            );
-
+            var package = await _packageRepository.GetOneAsync(p => p.Id == packageVM.Id);
             if (package == null)
             {
-                return NotFound();
+                TempData["Error"] = "Package Not Found";
+                return RedirectToAction(nameof(Index));
             }
 
             package.Title = packageVM.Title;
@@ -211,22 +150,17 @@ namespace GymHub.Areas.GymAdmin.Controllers
             await _packageRepository.CommitAsync();
 
             TempData["Successful"] = "Package Updated Successfully";
-
             return RedirectToAction(nameof(Index));
         }
 
-        // Delete
         [HttpPost]
-        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Delete(int id)
         {
-            var package = await _packageRepository.GetOneAsync(
-                p => p.Id == id
-            );
-
+            var package = await _packageRepository.GetOneAsync(p => p.Id == id);
             if (package == null)
             {
-                return NotFound();
+                TempData["Error"] = "Package Not Found";
+                return RedirectToAction(nameof(Index));
             }
 
             try
@@ -236,14 +170,11 @@ namespace GymHub.Areas.GymAdmin.Controllers
             }
             catch (DbUpdateException)
             {
-                TempData["Error"] =
-                    "Cannot delete this Package because it has related records.";
-
+                TempData["Error"] = "Cannot delete this Package because it has related records.";
                 return RedirectToAction(nameof(Index));
             }
 
             TempData["Successful"] = "Package Deleted Successfully";
-
             return RedirectToAction(nameof(Index));
         }
     }
