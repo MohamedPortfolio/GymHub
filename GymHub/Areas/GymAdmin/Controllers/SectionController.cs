@@ -1,18 +1,12 @@
-﻿
-using GymHub.Data;
-using GymHub.Repositories;
-using GymHub.ViewModel;
-//using GymHub.ViewModel;
-using Microsoft.AspNetCore.Mvc;
-
 namespace GymHub.Areas.GymAdmin.Controllers
 {
-    [Area(CD.GYM_ADMIN)]
+    [Area(CD.GYMADMIN_AREA)]
+    [Authorize(Roles = CD.GYM_ADMIN)]
     public class SectionController : Controller
     {
         private readonly IRepository<Section> _sectionRepository;
-        private readonly IWebHostEnvironment _webHostEnvironment;
         private readonly IRepository<Gym> _gymRepository;
+        private readonly IWebHostEnvironment _webHostEnvironment;
 
         public SectionController(
             IRepository<Section> sectionRepository,
@@ -24,7 +18,7 @@ namespace GymHub.Areas.GymAdmin.Controllers
             _webHostEnvironment = webHostEnvironment;
         }
 
-        // GET: All Sections
+        [HttpGet]
         public async Task<IActionResult> Index()
         {
             var sections = await _sectionRepository.GetListAsync();
@@ -41,16 +35,13 @@ namespace GymHub.Areas.GymAdmin.Controllers
             return View(sectionVM);
         }
 
-        // GET: Create Section
         [HttpGet]
         public IActionResult Create()
         {
             return View();
         }
 
-        // POST: Create Section
         [HttpPost]
-        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(SectionVM sectionVM)
         {
             if (!ModelState.IsValid)
@@ -58,56 +49,31 @@ namespace GymHub.Areas.GymAdmin.Controllers
                 return View(sectionVM);
             }
 
-            // Check if Gym exists
-            var gymExists = await _gymRepository.AnyAsync(
-                g => g.Id == sectionVM.GymId
-            );
-
-            if (!gymExists)
+            if (!await _gymRepository.AnyAsync(g => g.Id == sectionVM.GymId))
             {
-                ModelState.AddModelError(
-                    "GymId",
-                    "Please select an existing Gym."
-                );
-
+                ModelState.AddModelError("GymId", "Please select an existing Gym.");
                 return View(sectionVM);
             }
 
-            string? imageName = null;
+            string imageName = "Default.png";
 
-            // Upload Image
-            if (sectionVM.ImageFile != null &&
-                sectionVM.ImageFile.Length > 0)
+            if (sectionVM.ImageFile != null && sectionVM.ImageFile.Length > 0)
             {
-                var uploadsFolder = Path.Combine(
-                    _webHostEnvironment.WebRootPath,
-                    "images",
-                    "sections"
-                );
-
+                var uploadsFolder = Path.Combine(_webHostEnvironment.WebRootPath, "images", "sections");
                 Directory.CreateDirectory(uploadsFolder);
 
                 imageName = $"{Guid.NewGuid()}{Path.GetExtension(sectionVM.ImageFile.FileName)}";
+                var imagePath = Path.Combine(uploadsFolder, imageName);
 
-                var imagePath = Path.Combine(
-                    uploadsFolder,
-                    imageName
-                );
-
-                using (var fileStream = new FileStream(
-                    imagePath,
-                    FileMode.Create))
-                {
-                    await sectionVM.ImageFile.CopyToAsync(fileStream);
-                }
+                await using var fileStream = new FileStream(imagePath, FileMode.Create);
+                await sectionVM.ImageFile.CopyToAsync(fileStream);
             }
 
-            // Convert ViewModel to Model
             var section = new Section
             {
                 Name = sectionVM.Name,
                 Description = sectionVM.Description,
-                MainImage = imageName ?? "Default.png",
+                MainImage = imageName,
                 GymId = sectionVM.GymId
             };
 
@@ -115,19 +81,19 @@ namespace GymHub.Areas.GymAdmin.Controllers
             await _sectionRepository.CommitAsync();
 
             TempData["Successful"] = "Section Created Successfully";
-
             return RedirectToAction(nameof(Index));
         }
+
         [HttpGet]
         public async Task<IActionResult> Edit(int id)
-
         {
             var section = await _sectionRepository.GetOneAsync(s => s.Id == id);
-
             if (section == null)
             {
-                return NotFound();
+                TempData["Error"] = "Section Not Found";
+                return RedirectToAction(nameof(Index));
             }
+
             var sectionVM = new SectionVM
             {
                 Id = section.Id,
@@ -136,8 +102,10 @@ namespace GymHub.Areas.GymAdmin.Controllers
                 MainImage = section.MainImage,
                 GymId = section.GymId
             };
+
             return View(sectionVM);
         }
+
         [HttpPost]
         public async Task<IActionResult> Edit(SectionVM sectionVM)
         {
@@ -145,106 +113,83 @@ namespace GymHub.Areas.GymAdmin.Controllers
             {
                 return View(sectionVM);
             }
+
             var section = await _sectionRepository.GetOneAsync(s => s.Id == sectionVM.Id);
-            var gymExists = await _gymRepository.AnyAsync(g => g.Id == sectionVM.GymId);
-
-            if (!gymExists)
+            if (section == null)
             {
-                ModelState.AddModelError(
-                    "GymId",
-                    "Please select an existing Gym."
-                );
+                TempData["Error"] = "Section Not Found";
+                return RedirectToAction(nameof(Index));
+            }
 
+            if (!await _gymRepository.AnyAsync(g => g.Id == sectionVM.GymId))
+            {
+                ModelState.AddModelError("GymId", "Please select an existing Gym.");
                 return View(sectionVM);
             }
+
             section.Name = sectionVM.Name;
             section.Description = sectionVM.Description;
             section.GymId = sectionVM.GymId;
 
-            if (sectionVM.ImageFile != null &&
-                sectionVM.ImageFile.Length > 0)
-            {
-                var uploadsFolder = Path.Combine(
-                    _webHostEnvironment.WebRootPath,
-                    "images",
-                    "sections"
-                );
+            string? newImageName = null;
+            string? oldImageName = section.MainImage;
 
+            if (sectionVM.ImageFile != null && sectionVM.ImageFile.Length > 0)
+            {
+                var uploadsFolder = Path.Combine(_webHostEnvironment.WebRootPath, "images", "sections");
                 Directory.CreateDirectory(uploadsFolder);
 
-                var imageName =
-                    $"{Guid.NewGuid()}{Path.GetExtension(sectionVM.ImageFile.FileName)}";
+                newImageName = $"{Guid.NewGuid()}{Path.GetExtension(sectionVM.ImageFile.FileName)}";
+                var imagePath = Path.Combine(uploadsFolder, newImageName);
 
-                var imagePath = Path.Combine(uploadsFolder, imageName);
+                await using var fileStream = new FileStream(imagePath, FileMode.Create);
+                await sectionVM.ImageFile.CopyToAsync(fileStream);
 
-                using (var fileStream = new FileStream(imagePath, FileMode.Create))
-                {
-                    await sectionVM.ImageFile.CopyToAsync(fileStream);
-                }
-
-                if (!string.IsNullOrEmpty(section.MainImage) &&
-                    section.MainImage != "Default.png")
-                {
-                    var oldImagePath = Path.Combine(
-                        uploadsFolder,
-                        Path.GetFileName(section.MainImage)
-                    );
-
-                    if (System.IO.File.Exists(oldImagePath))
-                    {
-                        System.IO.File.Delete(oldImagePath);
-                    }
-                }
-
-                section.MainImage = imageName;
+                section.MainImage = newImageName;
             }
 
             _sectionRepository.Update(section);
-
             await _sectionRepository.CommitAsync();
 
-            TempData["Successful"] = "Section Updated Successfully";
-
-            return RedirectToAction(nameof(Index));
-
-
-
-        }
-
-
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Delete(int id)
-        {
-            // Get Section
-            var section = await _sectionRepository.GetOneAsync(
-                s => s.Id == id
-            );
-
-            if (section == null)
+            if (newImageName != null && !string.IsNullOrEmpty(oldImageName) && oldImageName != "Default.png")
             {
-                return NotFound();
+                var oldImagePath = Path.Combine(_webHostEnvironment.WebRootPath, "images", "sections", Path.GetFileName(oldImageName));
+                if (System.IO.File.Exists(oldImagePath))
+                {
+                    System.IO.File.Delete(oldImagePath);
+                }
             }
 
-            // Save images name before deleting section
+            TempData["Successful"] = "Section Updated Successfully";
+            return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var section = await _sectionRepository.GetOneAsync(s => s.Id == id);
+            if (section == null)
+            {
+                TempData["Error"] = "Section Not Found";
+                return RedirectToAction(nameof(Index));
+            }
+
             var imageName = section.MainImage;
 
-            // Delete Section from database
-            _sectionRepository.Remove(section);
-
-            await _sectionRepository.CommitAsync();
-
-            // Delete image from wwwroot
-            if (!string.IsNullOrEmpty(imageName) &&
-                imageName != "Default.png")
+            try
             {
-                var imagePath = Path.Combine(
-                    _webHostEnvironment.WebRootPath,
-                    "images",
-                    "sections",
-                    Path.GetFileName(imageName)
-                );
+                _sectionRepository.Remove(section);
+                await _sectionRepository.CommitAsync();
+            }
+            catch (DbUpdateException)
+            {
+                TempData["Error"] = "Cannot delete this Section because it has related records.";
+                return RedirectToAction(nameof(Index));
+            }
 
+            if (!string.IsNullOrEmpty(imageName) && imageName != "Default.png")
+            {
+                var imagePath = Path.Combine(_webHostEnvironment.WebRootPath, "images", "sections", Path.GetFileName(imageName));
                 if (System.IO.File.Exists(imagePath))
                 {
                     System.IO.File.Delete(imagePath);
@@ -252,9 +197,7 @@ namespace GymHub.Areas.GymAdmin.Controllers
             }
 
             TempData["Successful"] = "Section Deleted Successfully";
-
             return RedirectToAction(nameof(Index));
         }
-
     }
 }
