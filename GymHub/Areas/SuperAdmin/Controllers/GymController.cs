@@ -1,5 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace GymHub.Areas.SuperAdmin.Controllers
 {
@@ -8,54 +7,83 @@ namespace GymHub.Areas.SuperAdmin.Controllers
     public class GymController : Controller
     {
         private readonly IRepository<Gym> _gymRepository;
+        private readonly UserManager<ApplicationUser> _userManager;
 
-        public GymController(IRepository<Gym> gymRepository)
+        public GymController(IRepository<Gym> gymRepository, UserManager<ApplicationUser> userManager)
         {
             _gymRepository = gymRepository;
+            _userManager = userManager;
+        }
+
+        private async Task<List<SelectListItem>> GetGymAdminsAsync()
+        {
+            var admins = await _userManager.GetUsersInRoleAsync(CD.GYM_ADMIN);
+            return admins.Select(u => new SelectListItem
+            {
+                Value = u.Id,
+                Text = u.UserName ?? u.Email ?? u.FullName
+            }).ToList();
         }
 
         [HttpGet]
-        public async Task<IActionResult> Index(int pageNumber = 1)
+        public async Task<IActionResult> Index()
         {
-            int pageSize = 5;
-            var gyms = await _gymRepository.GetListAsync();
+            var gyms = await _gymRepository.Query()
+                .Include(g => g.GymAdmin)
+                .AsNoTracking()
+                .ToListAsync();
 
-            int totalItems = gyms.Count();
-            var pagedGyms = gyms
-                .Skip((pageNumber - 1) * pageSize)
-                .Take(pageSize)
-                .ToList();
+            var gymsVM = gyms.Select(g => new GymVM
+            {
+                Id = g.Id,
+                Name = g.Name,
+                Email = g.Email,
+                Description = g.Description,
+                MainImage = g.MainImage,
+                AdminUserId = g.AdminUserId,
+                AdminUserName = g.GymAdmin?.UserName ?? g.GymAdmin?.Email
+            }).ToList();
 
-            ViewBag.CurrentPage = pageNumber;
-            ViewBag.TotalPages = (int)Math.Ceiling((double)totalItems / pageSize);
-
-            return View(pagedGyms);
+            return View(gymsVM);
         }
 
         [HttpGet]
-        public IActionResult Create()
+        public async Task<IActionResult> Create()
         {
-            return View();
+            var vm = new GymVM
+            {
+                Admins = await GetGymAdminsAsync()
+            };
+            return View(vm);
         }
 
         [HttpPost]
-        public async Task<IActionResult> Create(Gym gym, IFormFile? ImageFile)
+        public async Task<IActionResult> Create(GymVM vm)
         {
             if (!ModelState.IsValid)
             {
-                return View(gym);
+                vm.Admins = await GetGymAdminsAsync();
+                return View(vm);
             }
 
-            if (ImageFile != null && ImageFile.Length > 0)
+            var gym = new Gym
+            {
+                Name = vm.Name,
+                Email = vm.Email,
+                Description = vm.Description,
+                AdminUserId = string.IsNullOrEmpty(vm.AdminUserId) ? null : vm.AdminUserId
+            };
+
+            if (vm.ImageFile != null && vm.ImageFile.Length > 0)
             {
                 var imagesFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images");
                 Directory.CreateDirectory(imagesFolder);
 
-                var fileName = $"{Guid.NewGuid()}{Path.GetExtension(ImageFile.FileName)}";
+                var fileName = $"{Guid.NewGuid()}{Path.GetExtension(vm.ImageFile.FileName)}";
                 var filePath = Path.Combine(imagesFolder, fileName);
 
                 await using var stream = System.IO.File.Create(filePath);
-                await ImageFile.CopyToAsync(stream);
+                await vm.ImageFile.CopyToAsync(stream);
 
                 gym.MainImage = fileName;
             }
@@ -77,36 +105,51 @@ namespace GymHub.Areas.SuperAdmin.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            return View(gym);
+            var vm = new GymVM
+            {
+                Id = gym.Id,
+                Name = gym.Name,
+                Email = gym.Email,
+                Description = gym.Description,
+                MainImage = gym.MainImage,
+                AdminUserId = gym.AdminUserId,
+                Admins = await GetGymAdminsAsync()
+            };
+
+            return View(vm);
         }
 
         [HttpPost]
-        public async Task<IActionResult> Update(Gym gym, IFormFile? ImageFile)
+        public async Task<IActionResult> Update(GymVM vm)
         {
             if (!ModelState.IsValid)
             {
-                return View(gym);
+                vm.Admins = await GetGymAdminsAsync();
+                return View(vm);
             }
 
-            var gymInDb = await _gymRepository.GetOneAsync(g => g.Id == gym.Id, isTracked: false);
+            var gymInDb = await _gymRepository.GetOneAsync(g => g.Id == vm.Id);
             if (gymInDb == null)
             {
                 TempData["Error"] = "Gym Not Found";
                 return RedirectToAction(nameof(Index));
             }
 
-            gym.AdminUserId = gymInDb.AdminUserId;
+            gymInDb.Name = vm.Name;
+            gymInDb.Email = vm.Email;
+            gymInDb.Description = vm.Description;
+            gymInDb.AdminUserId = string.IsNullOrEmpty(vm.AdminUserId) ? null : vm.AdminUserId;
 
-            if (ImageFile != null && ImageFile.Length > 0)
+            if (vm.ImageFile != null && vm.ImageFile.Length > 0)
             {
                 var imagesFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images");
                 Directory.CreateDirectory(imagesFolder);
 
-                var fileName = $"{Guid.NewGuid()}{Path.GetExtension(ImageFile.FileName)}";
+                var fileName = $"{Guid.NewGuid()}{Path.GetExtension(vm.ImageFile.FileName)}";
                 var filePath = Path.Combine(imagesFolder, fileName);
 
                 await using var stream = System.IO.File.Create(filePath);
-                await ImageFile.CopyToAsync(stream);
+                await vm.ImageFile.CopyToAsync(stream);
 
                 if (!string.IsNullOrEmpty(gymInDb.MainImage))
                 {
@@ -117,14 +160,10 @@ namespace GymHub.Areas.SuperAdmin.Controllers
                     }
                 }
 
-                gym.MainImage = fileName;
-            }
-            else
-            {
-                gym.MainImage = gymInDb.MainImage;
+                gymInDb.MainImage = fileName;
             }
 
-            _gymRepository.Update(gym);
+            _gymRepository.Update(gymInDb);
             await _gymRepository.CommitAsync();
 
             TempData["Successful"] = "Gym Updated Successfully";
@@ -157,4 +196,5 @@ namespace GymHub.Areas.SuperAdmin.Controllers
             return RedirectToAction(nameof(Index));
         }
     }
+
 }

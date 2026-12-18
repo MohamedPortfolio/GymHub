@@ -18,22 +18,35 @@ namespace GymHub.Areas.SuperAdmin.Controllers
         public async Task<IActionResult> Index()
         {
             var categories = await _categoryRepository.GetListAsync();
-            return View(categories);
+            var categoriesVM = categories.Select(c => new CategoryVM
+            {
+                Id = c.Id,
+                Title = c.Title,
+                Status = c.Status
+            }).ToList();
+
+            return View(categoriesVM);
         }
 
         [HttpGet]
         public IActionResult Create()
         {
-            return View();
+            return View(new CategoryVM());
         }
 
         [HttpPost]
-        public async Task<IActionResult> Create(Category category)
+        public async Task<IActionResult> Create(CategoryVM vm)
         {
             if (!ModelState.IsValid)
             {
-                return View(category);
+                return View(vm);
             }
+
+            var category = new Category
+            {
+                Title = vm.Title,
+                Status = vm.Status
+            };
 
             await _categoryRepository.AddAsync(category);
             await _categoryRepository.CommitAsync();
@@ -52,18 +65,35 @@ namespace GymHub.Areas.SuperAdmin.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            return View(category);
+            var vm = new CategoryVM
+            {
+                Id = category.Id,
+                Title = category.Title,
+                Status = category.Status
+            };
+
+            return View(vm);
         }
 
         [HttpPost]
-        public async Task<IActionResult> Update(Category category)
+        public async Task<IActionResult> Update(CategoryVM vm)
         {
             if (!ModelState.IsValid)
             {
-                return View(category);
+                return View(vm);
             }
 
-            _categoryRepository.Update(category);
+            var categoryInDb = await _categoryRepository.GetOneAsync(c => c.Id == vm.Id);
+            if (categoryInDb == null)
+            {
+                TempData["Error"] = "Category Not Found";
+                return RedirectToAction(nameof(Index));
+            }
+
+            categoryInDb.Title = vm.Title;
+            categoryInDb.Status = vm.Status;
+
+            _categoryRepository.Update(categoryInDb);
             await _categoryRepository.CommitAsync();
 
             TempData["Successful"] = "Category Updated Successfully";

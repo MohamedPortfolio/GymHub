@@ -1,4 +1,4 @@
-@model GymHub.Models.Gym
+@model GymHub.ViewModel.GymVM
 
 @{
     ViewData["Title"] = "Create Gym";
@@ -49,7 +49,7 @@
             <div class="col-md-6">
                 <label asp-for="AdminUserId" class="form-label text-light small fw-semibold">Gym Admin</label>
                 <select asp-for="AdminUserId"
-                        asp-items="ViewBag.Admins"
+                        asp-items="Model.Admins"
                         class="form-select gymhub-input">
                     <option value="">-- Select Gym Admin --</option>
                 </select>
