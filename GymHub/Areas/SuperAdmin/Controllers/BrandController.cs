@@ -49,7 +49,7 @@ namespace GymHub.Areas.SuperAdmin.Controllers
 
             if (brandVM.ImageFile != null && brandVM.ImageFile.Length > 0)
             {
-                var imagesFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images");
+                var imagesFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "Admin", "images","Brand");
                 Directory.CreateDirectory(imagesFolder);
 
                 var fileName = $"{Guid.NewGuid()}{Path.GetExtension(brandVM.ImageFile.FileName)}";
@@ -108,7 +108,7 @@ namespace GymHub.Areas.SuperAdmin.Controllers
 
             if (brandVM.ImageFile != null && brandVM.ImageFile.Length > 0)
             {
-                var imagesFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images");
+                var imagesFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "Admin", "images", "Brand");
                 Directory.CreateDirectory(imagesFolder);
 
                 var fileName = $"{Guid.NewGuid()}{Path.GetExtension(brandVM.ImageFile.FileName)}";
@@ -148,7 +148,7 @@ namespace GymHub.Areas.SuperAdmin.Controllers
 
             if (!string.IsNullOrEmpty(brand.MainImage))
             {
-                var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", brand.MainImage);
+                var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "Admin", "images", "Brand", brand.MainImage);
                 if (System.IO.File.Exists(filePath))
                 {
                     System.IO.File.Delete(filePath);
