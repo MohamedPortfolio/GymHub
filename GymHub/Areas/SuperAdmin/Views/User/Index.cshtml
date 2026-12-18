@@ -1,0 +1,154 @@
+﻿@model List<AppUserVM>
+
+@{
+    ViewData["Title"] = "Users Management";
+    var selectedRole = Context.Request.Query["role"].ToString();
+}
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
+    <div>
+        <h4 class="fw-bold text-light mb-1">Users</h4>
+        <p class="text-secondary small mb-0">Manage platform users, roles, and account status.</p>
+    </div>
+
+    <a asp-area="SuperAdmin"
+       asp-controller="User"
+       asp-action="Create"
+       class="btn gymhub-btn-primary px-4">
+        <i class="bi bi-person-plus-fill me-1"></i> Create User
+    </a>
+</div>
+
+<div class="card gymhub-admin-card p-3 p-lg-4">
+        <!-- Role Filter Buttons -->
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            <a asp-area="SuperAdmin" asp-controller="User" asp-action="Index"
+               class="btn btn-sm px-3 @(string.IsNullOrEmpty(selectedRole) ? "gymhub-btn-primary" : "btn-outline-secondary")">
+                All
+            </a>
+            <a asp-area="SuperAdmin" asp-controller="User" asp-action="Index" asp-route-role="@CD.SUPER_ADMIN"
+               class="btn btn-sm px-3 @(selectedRole == CD.SUPER_ADMIN ? "gymhub-btn-primary" : "btn-outline-secondary")">
+                Super Admin
+            </a>
+            <a asp-area="SuperAdmin" asp-controller="User" asp-action="Index" asp-route-role="@CD.GYM_ADMIN"
+               class="btn btn-sm px-3 @(selectedRole == CD.GYM_ADMIN ? "gymhub-btn-primary" : "btn-outline-secondary")">
+                Gym Admin
+            </a>
+            <a asp-area="SuperAdmin" asp-controller="User" asp-action="Index" asp-route-role="@CD.EMPLOYEE"
+               class="btn btn-sm px-3 @(selectedRole == CD.EMPLOYEE ? "gymhub-btn-primary" : "btn-outline-secondary")">
+                Employee
+            </a>
+            <a asp-area="SuperAdmin" asp-controller="User" asp-action="Index" asp-route-role="@CD.CUSTOMER"
+               class="btn btn-sm px-3 @(selectedRole == CD.CUSTOMER ? "gymhub-btn-primary" : "btn-outline-secondary")">
+                Customer
+            </a>
+        </div>
+    <div class="table-responsive">
+        <table class="table table-dark table-hover align-middle mb-0" style="background-color: transparent;">
+            <thead>
+                <tr class="text-secondary small border-bottom border-secondary border-opacity-25">
+                    <th>Full Name</th>
+                    <th>Username</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Roles</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-secondary py-4">
+                            No users found.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var user in Model)
+                    {
+                        var isSuperAdmin = user.Roles.Contains(CD.SUPER_ADMIN);
+                        <tr class="border-bottom border-secondary border-opacity-10">
+                            <td class="fw-semibold text-light">@user.FullName</td>
+                            <td class="text-secondary">@user.UserName</td>
+                            <td class="text-secondary">@user.Email</td>
+                            <td class="text-secondary">@(string.IsNullOrEmpty(user.PhoneNumber) ? "—" : user.PhoneNumber)</td>
+                            <td>
+                                @if (user.Roles.Any())
+                                {
+                                    foreach (var role in user.Roles)
+                                    {
+                                        <span class="badge me-1 mb-1 @(role == CD.SUPER_ADMIN ? "bg-danger" : "bg-secondary bg-opacity-25 text-light border border-secondary border-opacity-25")">
+                                            @role
+                                        </span>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="text-secondary small">No Role</span>
+                                }
+                            </td>
+                            <td>
+                                @if (user.IsLocked)
+                                {
+                                    <span class="badge bg-danger bg-opacity-25 text-danger border border-danger border-opacity-25">
+                                        Locked
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-25">
+                                        Active
+                                    </span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <div class="d-inline-flex gap-1">
+                                    <a asp-area="SuperAdmin"
+                                       asp-controller="User"
+                                       asp-action="Update"
+                                       asp-route-id="@user.Id"
+                                       class="btn btn-sm btn-outline-light"
+                                       title="Edit">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </a>
+
+                                    @if (!isSuperAdmin)
+                                    {
+                                        <form asp-area="SuperAdmin"
+                                              asp-controller="User"
+                                              asp-action="LockUnLock"
+                                              asp-route-id="@user.Id"
+                                              method="post"
+                                              class="d-inline">
+                                            <button type="submit"
+                                                    class="btn btn-sm @(user.IsLocked ? "btn-outline-success" : "btn-outline-warning")"
+                                                    title="@(user.IsLocked ? "Unlock" : "Lock")">
+                                                <i class="bi @(user.IsLocked ? "bi-unlock-fill" : "bi-lock-fill")"></i>
+                                            </button>
+                                        </form>
+
+                                        <form asp-area="SuperAdmin"
+                                              asp-controller="User"
+                                              asp-action="DeleteUser"
+                                              asp-route-id="@user.Id"
+                                              method="post"
+                                              class="d-inline"
+                                              onsubmit="return confirm('Are you sure you want to delete this user?');">
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-danger"
+                                                    title="Delete">
+                                                <i class="bi bi-trash-fill"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

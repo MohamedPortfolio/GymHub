@@ -149,22 +149,7 @@
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
-
-    @if (TempData["Successful"] != null)
-    {
-        <script>
-                toastr.options = { positionClass: "toast-top-right", timeOut: 4000 };
-                toastr.success(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(TempData["Successful"])));
-        </script>
-    }
-    @if (TempData["Error"] != null)
-    {
-        <script>
-                toastr.options = { positionClass: "toast-top-right", timeOut: 4000 };
-                toastr.error(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(TempData["Error"])));
-        </script>
-    }
-
+    <partial name="_NotificationPartial" />
     @await RenderSectionAsync("Scripts", required: false)
 
 </body>
