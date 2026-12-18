@@ -5,189 +5,83 @@
     Layout = "_LayoutAdmin";
 }
 
-<style>
-    /* Image only - keep the original form and card layout */
-    .section-image-preview {
-        width: 100%;
-        max-width: 260px;
-        height: 150px;
-        object-fit: contain;
-        background-color: #252525;
-        border: 1px solid #555;
-        border-radius: 10px;
-        padding: 5px;
-        display: block;
-        margin: 0 auto;
-    }
-
-    @@media (max-width: 576px) {
-        .section-image-preview {
-            max-width: 220px;
-            height: 130px;
-        }
-    }
-</style>
-
-<div class="container-fluid">
-
-    <div class="mb-4">
-        <h2 class="text-light fw-bold mb-1">Edit Section</h2>
-        <p class="text-secondary mb-0">
-            Update your gym section information
-        </p>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold text-light mb-1">Edit Section</h4>
+        <p class="text-secondary small mb-0">Update your gym section information and image.</p>
     </div>
 
-    <div class="card bg-dark border-secondary">
+    <a asp-area="GymAdmin"
+       asp-controller="Section"
+       asp-action="Index"
+       class="btn btn-outline-light btn-sm px-3">
+        <i class="bi bi-arrow-left me-1"></i> Back to Sections
+    </a>
+</div>
 
-        <div class="card-header border-secondary">
-            <h5 class="text-light mb-0">Section Information</h5>
-        </div>
+<div class="card gymhub-admin-card p-4">
+    <form asp-area="GymAdmin"
+          asp-controller="Section"
+          asp-action="Edit"
+          method="post"
+          enctype="multipart/form-data">
 
-        <div class="card-body">
+        <input type="hidden" asp-for="Id" />
 
-            <form asp-area="GymAdmin"
-                  asp-controller="Section"
-                  asp-action="Edit"
-                  method="post"
-                  enctype="multipart/form-data">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
 
-                <input type="hidden" asp-for="Id" />
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="Name" class="form-label text-light small fw-semibold">Section Name</label>
+                <input asp-for="Name" class="form-control gymhub-input" placeholder="Enter section name" />
+                <span asp-validation-for="Name" class="text-danger small"></span>
+            </div>
 
-                <div asp-validation-summary="ModelOnly"
-                     class="text-danger mb-3"></div>
+            <div class="col-md-6">
+                <label asp-for="GymId" class="form-label text-light small fw-semibold">Gym ID</label>
+                <input asp-for="GymId" type="number" class="form-control gymhub-input" placeholder="Enter Gym ID" />
+                <span asp-validation-for="GymId" class="text-danger small"></span>
+            </div>
 
-                <!-- Section Name -->
-                <div class="mb-3">
-                    <label asp-for="Name"
-                           class="form-label text-light">
-                        Section Name
-                    </label>
+            <div class="col-12">
+                <label asp-for="Description" class="form-label text-light small fw-semibold">Description</label>
+                <textarea asp-for="Description" class="form-control gymhub-input" rows="3" placeholder="Enter section description"></textarea>
+                <span asp-validation-for="Description" class="text-danger small"></span>
+            </div>
 
-                    <input asp-for="Name"
-                           class="form-control"
-                           placeholder="Enter section name" />
+            <div class="col-12">
+                <label class="form-label text-light small fw-semibold">Section Image</label>
+                <div class="p-3 rounded-3 text-center" style="background-color: #1c2028; border: 1px solid #2e3440;">
+                    <img id="imagePreview"
+                         src="@Url.Content("~/images/sections/" + (string.IsNullOrWhiteSpace(Model.MainImage) ? "Default.png" : Model.MainImage))"
+                         alt="@Model.Name"
+                         class="rounded-3 mb-3"
+                         style="width: 100%; max-width: 240px; height: 150px; object-fit: cover; border: 1px solid rgba(255,255,255,0.12);" />
 
-                    <span asp-validation-for="Name"
-                          class="text-danger"></span>
-                </div>
-
-                <!-- Description -->
-                <div class="mb-3">
-                    <label asp-for="Description"
-                           class="form-label text-light">
-                        Description
-                    </label>
-
-                    <textarea asp-for="Description"
-                              class="form-control"
-                              rows="4"
-                              placeholder="Enter section description"></textarea>
-
-                    <span asp-validation-for="Description"
-                          class="text-danger"></span>
-                </div>
-
-                <!-- Image -->
-                <div class="mb-4">
-
-                    <label class="form-label text-light fw-bold">
-                        Section Image
-                    </label>
-
-                    <div class="p-3 rounded-3 border border-secondary">
-
-                        <div class="text-center mb-3">
-
-                            <img id="imagePreview"
-                                 src="@Url.Content("~/images/sections/" + Model.MainImage)"
-                                 alt="@Model.Name"
-                                 class="section-image-preview" />
-
-                        </div>
-
-                        <div class="d-flex justify-content-center">
-
-                            <label for="imageInput"
-                                   class="btn btn-outline-warning">
-
-                                <i class="bi bi-camera me-2"></i>
-                                Choose New Image
-
-                            </label>
-
-                            <input asp-for="ImageFile"
-                                   type="file"
-                                   accept="image/*"
-                                   id="imageInput"
-                                   class="d-none" />
-
-                        </div>
-
-                        <p class="text-secondary text-center mt-3 mb-0 small">
-                            Select an image to preview it before updating.
-                        </p>
-
-                        <div id="imageStatus"
-                             class="text-success text-center mt-2 small"
-                             style="display:none;">
-
-                            <i class="bi bi-check-circle me-1"></i>
-                            New image selected - Not saved yet
-
-                        </div>
-
-                        <span asp-validation-for="ImageFile"
-                              class="text-danger"></span>
-
+                    <div>
+                        <label for="imageInput" class="btn btn-sm btn-outline-light px-3">
+                            <i class="bi bi-camera me-1"></i> Choose New Image
+                        </label>
+                        <input asp-for="ImageFile" type="file" accept="image/*" id="imageInput" class="d-none" />
                     </div>
+
+                    <div id="imageStatus" class="text-success mt-2 small" style="display:none;">
+                        <i class="bi bi-check-circle me-1"></i> New image selected - Not saved yet
+                    </div>
+                    <span asp-validation-for="ImageFile" class="text-danger small d-block mt-1"></span>
                 </div>
-
-                <!-- Gym ID -->
-                <div class="mb-4">
-
-                    <label asp-for="GymId"
-                           class="form-label text-light">
-                        Gym ID
-                    </label>
-
-                    <input asp-for="GymId"
-                           type="number"
-                           class="form-control"
-                           placeholder="Enter Gym ID" />
-
-                    <span asp-validation-for="GymId"
-                          class="text-danger"></span>
-
-                </div>
-
-                <!-- Buttons -->
-                <div class="d-flex gap-2 flex-wrap">
-
-                    <button type="submit"
-                            class="btn btn-warning">
-
-                        <i class="bi bi-pencil me-1"></i>
-                        Update Section
-
-                    </button>
-
-                    <a asp-area="GymAdmin"
-                       asp-controller="Section"
-                       asp-action="Index"
-                       class="btn btn-secondary">
-
-                        <i class="bi bi-arrow-left me-1"></i>
-                        Back to Sections
-
-                    </a>
-
-                </div>
-
-            </form>
-
+            </div>
         </div>
-    </div>
 
+        <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top border-secondary border-opacity-25">
+            <a asp-area="GymAdmin" asp-controller="Section" asp-action="Index" class="btn btn-outline-secondary px-4">
+                Cancel
+            </a>
+            <button type="submit" class="btn gymhub-btn-primary px-4">
+                <i class="bi bi-save me-1"></i> Update Section
+            </button>
+        </div>
+    </form>
 </div>
 
 @section Scripts {
@@ -195,30 +89,20 @@
 
     <script>
         let selectedImageUrl = null;
-
-        document.getElementById("imageInput").addEventListener("change", function (event) {
-
+        document.getElementById("imageInput")?.addEventListener("change", function (event) {
             const file = event.target.files[0];
             const preview = document.getElementById("imagePreview");
             const status = document.getElementById("imageStatus");
 
             if (file) {
-
                 if (!file.type.startsWith("image/")) {
                     this.value = "";
                     alert("Please select a valid image.");
                     return;
                 }
-
-                if (selectedImageUrl) {
-                    URL.revokeObjectURL(selectedImageUrl);
-                }
-
+                if (selectedImageUrl) URL.revokeObjectURL(selectedImageUrl);
                 selectedImageUrl = URL.createObjectURL(file);
-
-                // Replace the old preview with the new image
                 preview.src = selectedImageUrl;
-
                 status.style.display = "block";
             }
         });
