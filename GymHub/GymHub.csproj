@@ -15,6 +15,7 @@
   </ItemGroup>
 	
   <ItemGroup>
+    <Folder Include="Areas\GymAdmin\Views\Home\" />
     <Folder Include="wwwroot\Customer\js\" />
     <Folder Include="wwwroot\Admin\js\" />
     <Folder Include="wwwroot\Identity\js\" />

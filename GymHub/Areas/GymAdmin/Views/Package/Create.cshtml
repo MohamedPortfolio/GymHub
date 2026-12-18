@@ -1,0 +1,199 @@
+@model GymHub.ViewModel.PackageVM
+
+@{
+    ViewData["Title"] = "Create Package";
+    Layout = "_LayoutAdmin";
+}
+
+<div class="container-fluid py-4">
+
+    <div class="mb-4">
+        <h2 class="text-light fw-bold mb-1">Create Package</h2>
+        <p class="text-secondary mb-0">Add a new package to your gym</p>
+    </div>
+
+    <div class="card bg-dark border-secondary shadow">
+        <div class="card-header bg-dark border-secondary">
+            <h5 class="text-light mb-0">
+                <i class="bi bi-box-seam me-2"></i>
+                Package Information
+            </h5>
+        </div>
+
+        <div class="card-body p-4">
+
+            <form asp-area="GymAdmin"
+                  asp-controller="Package"
+                  asp-action="Create"
+                  method="post">
+
+                @Html.AntiForgeryToken()
+
+                <div asp-validation-summary="ModelOnly"
+                     class="text-danger mb-3"></div>
+
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+                        <label asp-for="Title" class="form-label text-light">
+                            Package Title
+                        </label>
+
+                        <input asp-for="Title"
+                               class="form-control"
+                               placeholder="Enter package title" />
+
+                        <span asp-validation-for="Title"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="Price" class="form-label text-light">
+                            Price
+                        </label>
+
+                        <input asp-for="Price"
+                               type="number"
+                               step="0.01"
+                               min="0"
+                               class="form-control"
+                               placeholder="Enter package price" />
+
+                        <span asp-validation-for="Price"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="Duration" class="form-label text-light">
+                            Duration (Days)
+                        </label>
+
+                        <div class="input-group">
+                            <input asp-for="Duration"
+                                   type="number"
+                                   min="1"
+                                   max="3650"
+                                   class="form-control"
+                                   placeholder="Enter duration" />
+
+                            <span class="input-group-text">Days</span>
+                        </div>
+
+                        <span asp-validation-for="Duration"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="SectionId" class="form-label text-light">
+                            Select Section
+                        </label>
+
+                        <select asp-for="SectionId"
+                                asp-items="ViewBag.Sections"
+                                class="form-select">
+                            <option value="">-- Choose a Section --</option>
+                        </select>
+
+                        <span asp-validation-for="SectionId"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="Invitation" class="form-label text-light">
+                            Invitation
+                        </label>
+
+                        <input asp-for="Invitation"
+                               type="number"
+                               min="0"
+                               class="form-control"
+                               placeholder="Enter invitation count" />
+
+                        <span asp-validation-for="Invitation"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="Freeze" class="form-label text-light">
+                            Freeze
+                        </label>
+
+                        <input asp-for="Freeze"
+                               type="number"
+                               min="0"
+                               class="form-control"
+                               placeholder="Enter freeze value" />
+
+                        <span asp-validation-for="Freeze"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="Massage" class="form-label text-light">
+                            Massage
+                        </label>
+
+                        <input asp-for="Massage"
+                               type="number"
+                               min="0"
+                               class="form-control"
+                               placeholder="Enter massage count" />
+
+                        <span asp-validation-for="Massage"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="Spa" class="form-label text-light">
+                            Spa
+                        </label>
+
+                        <input asp-for="Spa"
+                               type="number"
+                               min="0"
+                               class="form-control"
+                               placeholder="Enter spa count" />
+
+                        <span asp-validation-for="Spa"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="col-12">
+                        <div class="form-check form-switch mt-2">
+                            <input asp-for="Status"
+                                   class="form-check-input"
+                                   type="checkbox" />
+
+                            <label asp-for="Status"
+                                   class="form-check-label text-light">
+                                Active Package
+                            </label>
+                        </div>
+                    </div>
+
+                </div>
+
+                <hr class="border-secondary my-4" />
+
+                <div class="d-flex justify-content-end flex-wrap gap-2">
+                    <a asp-area="GymAdmin"
+                       asp-controller="Package"
+                       asp-action="Index"
+                       class="btn btn-outline-secondary">
+                        Cancel
+                    </a>
+
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-circle me-1"></i>
+                        Create Package
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

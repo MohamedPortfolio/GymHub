@@ -1,0 +1,37 @@
+﻿
+using System.ComponentModel.DataAnnotations;
+
+namespace GymHub.ViewModel
+{
+    public class PackageVM
+    {
+        public int Id { get; set; }
+
+        [Required]
+        [MaxLength(50)]
+        public string Title { get; set; }
+
+        [Required]
+        [Range(0, 999999)]
+        public decimal Price { get; set; }
+
+        public bool Status { get; set; } = true;
+
+        public int? Invitation { get; set; }
+
+        public int? Freeze { get; set; }
+
+        public int? Massage { get; set; }
+
+        public int? Spa { get; set; }
+
+        [Required]
+        [Range(1, 3650)]
+        public int Duration { get; set; }
+
+        [Required]
+        public int SectionId { get; set; }
+
+        public string? SectionName { get; set; }
+    }
+}
