@@ -59,11 +59,12 @@ namespace GymHub
             .AddEntityFrameworkStores<ApplicationDbContext>()
             .AddDefaultTokenProviders();
             // 3. تحديد مسارات صفحة الدخول وصفحة منع الوصول
-            /*builder.Services.ConfigureApplicationCookie(options =>
+            builder.Services.ConfigureApplicationCookie(options =>
             {
-                options.LoginPath = "Identity/Account/Login";
+                options.LoginPath = "/Identity/Account/Login";
+                options.LogoutPath = "/Identity/Account/Logout";
                 options.AccessDeniedPath = "/Identity/Account/AccessDenied";
-            });*/
+            });
             //_____________________________________________________________________________________________
 
             var app = builder.Build();
@@ -90,7 +91,7 @@ namespace GymHub
             app.MapStaticAssets();
             app.MapControllerRoute(
     name: "default",
-    pattern: "{area=SuperAdmin}/{controller=Home}/{action=Index}/{id?}")
+    pattern: "{area=Identity}/{controller=Account}/{action=Login}/{id?}")
     .WithStaticAssets();
 
             app.Run();
