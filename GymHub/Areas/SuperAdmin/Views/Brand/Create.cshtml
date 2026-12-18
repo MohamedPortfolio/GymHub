@@ -1,64 +1,73 @@
-﻿@model GymHub.Models.Brand
-<link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+@model GymHub.Models.Brand
 
+@{
+    ViewData["Title"] = "Create Brand";
+}
 
-<div class="gh-admin-page">
-    <div class="gh-admin-card">
-        <div class="gh-admin-header">
-            <div>
-                <span class="gh-admin-eyebrow">SuperAdmin</span>
-                <h2 class="gh-admin-title">Create <span>Brand</span></h2>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold text-light mb-1">Create Brand</h4>
+        <p class="text-secondary small mb-0">Add a new global brand to GymHub.</p>
+    </div>
+
+    <a asp-area="SuperAdmin"
+       asp-controller="Brand"
+       asp-action="Index"
+       class="btn btn-outline-light btn-sm px-3">
+        <i class="bi bi-arrow-left me-1"></i> Back to List
+    </a>
+</div>
+
+<div class="card gymhub-admin-card p-4">
+    <form asp-area="SuperAdmin"
+          asp-controller="Brand"
+          asp-action="Create"
+          method="post"
+          enctype="multipart/form-data">
+
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="Name" class="form-label text-light small fw-semibold">Brand Name</label>
+                <input asp-for="Name"
+                       maxlength="50"
+                       class="form-control gymhub-input"
+                       placeholder="Enter brand name" />
+                <span asp-validation-for="Name" class="text-danger small"></span>
             </div>
 
+            <div class="col-md-6">
+                <label for="ImageFile" class="form-label text-light small fw-semibold">Brand Image</label>
+                <input type="file"
+                       id="ImageFile"
+                       name="ImageFile"
+                       accept="image/*"
+                       class="form-control gymhub-input" />
+            </div>
+
+            <div class="col-12">
+                <div class="form-check">
+                    <input asp-for="Status" class="form-check-input" />
+                    <label asp-for="Status" class="form-check-label text-light small">Active</label>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top border-secondary border-opacity-25">
             <a asp-area="SuperAdmin"
                asp-controller="Brand"
                asp-action="Index"
-               class="gh-btn-edit">
-                Back to List
+               class="btn btn-outline-secondary px-4">
+                Cancel
             </a>
+            <button type="submit" class="btn gymhub-btn-primary px-4">
+                <i class="bi bi-check-lg me-1"></i> Save Brand
+            </button>
         </div>
-
-        <form asp-area="SuperAdmin"
-              asp-controller="Brand"
-              asp-action="Create"
-              method="post"
-              enctype="multipart/form-data">
-            @Html.AntiForgeryToken()
-
-            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
-
-            <div class="mb-3">
-                <label asp-for="Name" class="form-label"></label>
-                <input asp-for="Name"
-                       maxlength="50"
-                       class="form-control gh-input"
-                       placeholder="Enter brand name" />
-                <span asp-validation-for="Name" class="text-danger"></span>
-            </div>
-
-            <div class="mb-3">
-                <label for="imageFile" class="form-label">Brand Image</label>
-                <input type="file"
-                       id="imageFile"
-                       name="imageFile"
-                       accept="image/*"
-                       class="form-control gh-input" />
-            </div>
-
-            <div class="mb-4 form-check">
-                <input asp-for="Status" class="form-check-input" />
-                <label asp-for="Status" class="form-check-label">Active</label>
-            </div>
-
-            <div class="gh-actions">
-                <button type="submit" class="gh-btn-gold">Save Brand</button>
-                <a asp-area="SuperAdmin"
-                   asp-controller="Brand"
-                   asp-action="Index"
-                   class="gh-btn-delete">
-                    Cancel
-                </a>
-            </div>
-        </form>
-    </div>
+    </form>
 </div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
