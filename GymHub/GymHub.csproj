@@ -15,6 +15,8 @@
   </ItemGroup>
 	
   <ItemGroup>
+    <Folder Include="wwwroot\Admin\Images\Brand\" />
+    <Folder Include="wwwroot\Admin\Images\Gym\" />
     <Folder Include="wwwroot\Customer\js\" />
     <Folder Include="wwwroot\Admin\js\" />
     <Folder Include="wwwroot\Identity\js\" />
