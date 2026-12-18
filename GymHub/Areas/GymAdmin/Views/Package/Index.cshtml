@@ -5,182 +5,128 @@
     Layout = "_LayoutAdmin";
 }
 
-<div class="container-fluid py-4">
-
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-        <div>
-            <h2 class="text-light fw-bold mb-1">Packages</h2>
-            <p class="text-secondary mb-0">Manage your gym packages</p>
-        </div>
-
-        <a asp-area="GymAdmin"
-           asp-controller="Package"
-           asp-action="Create"
-           class="btn btn-primary">
-            <i class="bi bi-plus-circle me-1"></i>
-            Create Package
-        </a>
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
+    <div>
+        <h4 class="fw-bold text-light mb-1">Packages</h4>
+        <p class="text-secondary small mb-0">Manage your gym membership packages.</p>
     </div>
 
-    @if (TempData["Successful"] != null)
+    <a asp-area="GymAdmin"
+       asp-controller="Package"
+       asp-action="Create"
+       class="btn gymhub-btn-primary px-4">
+        <i class="bi bi-plus-circle me-1"></i> Create Package
+    </a>
+</div>
+
+<div class="card gymhub-admin-card p-3 p-lg-4">
+    @if (Model != null && Model.Any())
     {
-        <div class="alert alert-success">
-            @TempData["Successful"]
+        <div class="table-responsive">
+            <table class="table table-dark table-hover align-middle mb-0" style="background-color: transparent;">
+                <thead>
+                    <tr class="text-secondary small border-bottom border-secondary border-opacity-25">
+                        <th>#</th>
+                        <th>Title</th>
+                        <th>Price</th>
+                        <th>Duration</th>
+                        <th>Section</th>
+                        <th>Inv.</th>
+                        <th>Freeze</th>
+                        <th>Massage</th>
+                        <th>Spa</th>
+                        <th>Status</th>
+                        <th class="text-end" style="width: 130px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr class="border-bottom border-secondary border-opacity-10">
+                            <td class="text-secondary">@item.Id</td>
+                            <td class="fw-semibold text-light">@item.Title</td>
+                            <td class="text-light">@item.Price.ToString("N2")</td>
+                            <td class="text-secondary">@item.Duration Days</td>
+                            <td class="text-secondary">@item.SectionName</td>
+                            <td class="text-secondary">@(item.Invitation?.ToString() ?? "-")</td>
+                            <td class="text-secondary">@(item.Freeze?.ToString() ?? "-")</td>
+                            <td class="text-secondary">@(item.Massage?.ToString() ?? "-")</td>
+                            <td class="text-secondary">@(item.Spa?.ToString() ?? "-")</td>
+                            <td>
+                                @if (item.Status)
+                                {
+                                    <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-25">Active</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary bg-opacity-25 text-secondary border border-secondary border-opacity-25">Inactive</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <div class="d-inline-flex gap-1">
+                                    <a asp-area="GymAdmin"
+                                       asp-controller="Package"
+                                       asp-action="Edit"
+                                       asp-route-id="@item.Id"
+                                       class="btn btn-sm btn-outline-light"
+                                       title="Edit">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </a>
+
+                                    <form asp-area="GymAdmin"
+                                          asp-controller="Package"
+                                          asp-action="Delete"
+                                          asp-route-id="@item.Id"
+                                          method="post"
+                                          class="d-inline delete-form">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                                            <i class="bi bi-trash-fill"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
         </div>
     }
-
-    @if (TempData["Error"] != null)
+    else
     {
-        <div class="alert alert-danger">
-            @TempData["Error"]
+        <div class="text-center py-5">
+            <i class="bi bi-box-seam text-secondary" style="font-size: 3rem;"></i>
+            <h5 class="text-light mt-3">No Packages Found</h5>
+            <p class="text-secondary small">Start by creating your first package.</p>
+            <a asp-area="GymAdmin"
+               asp-controller="Package"
+               asp-action="Create"
+               class="btn gymhub-btn-primary px-4">
+                Create Package
+            </a>
         </div>
     }
-
-    <div class="card bg-dark border-secondary shadow">
-        <div class="card-header bg-dark border-secondary">
-            <h5 class="text-light mb-0">Packages List</h5>
-        </div>
-
-        <div class="card-body">
-            @if (Model != null && Model.Any())
-            {
-                <div class="table-responsive">
-                    <table class="table table-dark table-hover align-middle text-center mb-0">
-                        <thead>
-                            <tr class="text-secondary">
-                                <th>ID</th>
-                                <th>Title</th>
-                                <th>Price</th>
-                                <th>Duration</th>
-                                <th>Section</th>
-                                <th>Invitation</th>
-                                <th>Freeze</th>
-                                <th>Massage</th>
-                                <th>Spa</th>
-                                <th>Status</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                            @foreach (var item in Model)
-                            {
-                                <tr>
-                                    <td>@item.Id</td>
-
-                                    <td class="fw-semibold">
-                                        @item.Title
-                                    </td>
-
-                                    <td>
-                                        @item.Price.ToString("N2")
-                                    </td>
-
-                                    <td>
-                                        @item.Duration Days
-                                    </td>
-
-                                    <td>
-                                        @item.SectionName
-                                    </td>
-
-                                    <td>@(item.Invitation?.ToString() ?? "-")</td>
-                                    <td>@(item.Freeze?.ToString() ?? "-")</td>
-                                    <td>@(item.Massage?.ToString() ?? "-")</td>
-                                    <td>@(item.Spa?.ToString() ?? "-")</td>
-
-                                    <td>
-                                        @if (item.Status)
-                                        {
-                                            <span class="badge bg-success">Active</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="badge bg-danger">Inactive</span>
-                                        }
-                                    </td>
-
-                                    <td>
-                                        <div class="d-flex justify-content-center gap-2">
-                                            <a asp-area="GymAdmin"
-                                               asp-controller="Package"
-                                               asp-action="Edit"
-                                               asp-route-id="@item.Id"
-                                               class="btn btn-sm btn-warning">
-                                                <i class="bi bi-pencil-square"></i>
-                                                Edit
-                                            </a>
-
-                                            <form asp-area="GymAdmin"
-                                                  asp-controller="Package"
-                                                  asp-action="Delete"
-                                                  asp-route-id="@item.Id"
-                                                  method="post"
-                                                  class="delete-form">
-                                                @Html.AntiForgeryToken()
-
-                                                <button type="submit"
-                                                        class="btn btn-sm btn-danger">
-                                                    <i class="bi bi-trash"></i>
-                                                    Delete
-                                                </button>
-                                            </form>
-                                        </div>
-                                    </td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            }
-            else
-            {
-                <div class="text-center py-5">
-                    <i class="bi bi-box-seam text-secondary"
-                       style="font-size: 3rem;"></i>
-
-                    <h5 class="text-light mt-3">No Packages Found</h5>
-
-                    <p class="text-secondary">
-                        Start by creating your first package.
-                    </p>
-
-                    <a asp-area="GymAdmin"
-                       asp-controller="Package"
-                       asp-action="Create"
-                       class="btn btn-primary">
-                        Create Package
-                    </a>
-                </div>
-            }
-        </div>
-    </div>
 </div>
 
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-
     <script>
         document.querySelectorAll(".delete-form").forEach(form => {
             form.addEventListener("submit", function (event) {
                 event.preventDefault();
-
                 Swal.fire({
                     title: "Are you sure?",
                     text: "You won't be able to recover this package!",
                     icon: "warning",
                     showCancelButton: true,
-                    confirmButtonColor: "#dc3545",
+                    confirmButtonColor: "#e50914",
                     cancelButtonColor: "#6c757d",
                     confirmButtonText: "Yes, delete it!",
                     cancelButtonText: "Cancel",
-                    background: "#212529",
-                    color: "#ffffff",
+                    background: "#14171d",
+                    color: "#f8f9fa",
                     reverseButtons: true
                 }).then((result) => {
-                    if (result.isConfirmed) {
-                        form.submit();
-                    }
+                    if (result.isConfirmed) form.submit();
                 });
             });
         });
