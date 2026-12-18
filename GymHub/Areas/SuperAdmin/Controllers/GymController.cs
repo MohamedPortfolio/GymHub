@@ -1,143 +1,160 @@
-﻿using GymHub.Repositories;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace GymHub.Areas.SuperAdmin.Controllers
 {
-    [Area("SuperAdmin")]
+    [Area(CD.SUPERADMIN_AREA)]
+    [Authorize(Roles = CD.SUPER_ADMIN)]
     public class GymController : Controller
     {
-        private readonly IRepository<Gym> _GymRepository;
+        private readonly IRepository<Gym> _gymRepository;
 
         public GymController(IRepository<Gym> gymRepository)
         {
-            _GymRepository = gymRepository;
+            _gymRepository = gymRepository;
         }
 
-        public async Task<IActionResult> Index(int pageNumber = 1 )
+        [HttpGet]
+        public async Task<IActionResult> Index(int pageNumber = 1)
         {
-            int pageSize = 2; // عدد العناصر في كل صفحة (ممكن تغيرها براحتك)
-            ///var actors = _Context.Actors.AsQueryable();
-            var actors = await _GymRepository.GetListAsync();
+            int pageSize = 5;
+            var gyms = await _gymRepository.GetListAsync();
 
-            // 1. لو في بحث بالتاريخ
-
-
-            // حساب إجمالي عدد العناصر عشان نعرف هنعمل كم صفحة (لو احتجناها)
-            int totalItems = actors.Count();
-
-            // 2. تطبيق الـ Pagination (تقسيم الصفحات)
-            var pagedActors = actors
+            int totalItems = gyms.Count();
+            var pagedGyms = gyms
                 .Skip((pageNumber - 1) * pageSize)
                 .Take(pageSize)
-                .AsEnumerable();
+                .ToList();
 
-            // بنبعت رقم الصفحة الحالية وإجمالي الصفحات للـ View عشان أزرار التنقل
             ViewBag.CurrentPage = pageNumber;
             ViewBag.TotalPages = (int)Math.Ceiling((double)totalItems / pageSize);
 
-            return View(pagedActors);
+            return View(pagedGyms);
         }
 
         [HttpGet]
-        public IActionResult Create() 
+        public IActionResult Create()
         {
-           return View();
+            return View();
         }
 
         [HttpPost]
-
-        public async Task<IActionResult> Create(Gym gym, IFormFile ImageFile) // الشرح تحت 
+        public async Task<IActionResult> Create(Gym gym, IFormFile? ImageFile)
         {
+            if (!ModelState.IsValid)
+            {
+                return View(gym);
+            }
+
             if (ImageFile != null && ImageFile.Length > 0)
             {
-                var fileName = Guid.NewGuid().ToString() + "-" + ImageFile.FileName;
+                var imagesFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images");
+                Directory.CreateDirectory(imagesFolder);
 
-                var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", fileName);
+                var fileName = $"{Guid.NewGuid()}{Path.GetExtension(ImageFile.FileName)}";
+                var filePath = Path.Combine(imagesFolder, fileName);
 
-                using (var Stream = System.IO.File.Create(filePath))
-                {
-                    ImageFile.CopyTo(Stream);
-                }
+                await using var stream = System.IO.File.Create(filePath);
+                await ImageFile.CopyToAsync(stream);
 
                 gym.MainImage = fileName;
-
             }
-            ///_Context.Actors.Add(actor);
-            ///_Context.SaveChanges();
-            await _GymRepository.AddAsync(gym);
-            await _GymRepository.CommitAsync();
 
+            await _gymRepository.AddAsync(gym);
+            await _gymRepository.CommitAsync();
+
+            TempData["Successful"] = "Gym Created Successfully";
             return RedirectToAction(nameof(Index));
         }
 
-
-
         [HttpGet]
-        public async Task<IActionResult> Update(int Id)
+        public async Task<IActionResult> Update(int id)
         {
-            var gym = await _GymRepository.GetOneAsync(g=>g.Id == Id);
-            
-            if(gym == null)
+            var gym = await _gymRepository.GetOneAsync(g => g.Id == id);
+            if (gym == null)
             {
-                return NotFound();
+                TempData["Error"] = "Gym Not Found";
+                return RedirectToAction(nameof(Index));
             }
+
             return View(gym);
         }
 
         [HttpPost]
-        public async Task<IActionResult> Update( Gym gym , IFormFile ImageFile )
+        public async Task<IActionResult> Update(Gym gym, IFormFile? ImageFile)
         {
-            var GymInDb = await _GymRepository.GetOneAsync(g=>g.Id == gym.Id , isTracked: false );
+            if (!ModelState.IsValid)
+            {
+                return View(gym);
+            }
+
+            var gymInDb = await _gymRepository.GetOneAsync(g => g.Id == gym.Id, isTracked: false);
+            if (gymInDb == null)
+            {
+                TempData["Error"] = "Gym Not Found";
+                return RedirectToAction(nameof(Index));
+            }
+
+            gym.AdminUserId = gymInDb.AdminUserId;
 
             if (ImageFile != null && ImageFile.Length > 0)
             {
-                var fileName = Guid.NewGuid() + "-" + ImageFile.FileName;
-                var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", fileName);
+                var imagesFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images");
+                Directory.CreateDirectory(imagesFolder);
 
-                using (var Steam = System.IO.File.Create(filePath))//
+                var fileName = $"{Guid.NewGuid()}{Path.GetExtension(ImageFile.FileName)}";
+                var filePath = Path.Combine(imagesFolder, fileName);
+
+                await using var stream = System.IO.File.Create(filePath);
+                await ImageFile.CopyToAsync(stream);
+
+                if (!string.IsNullOrEmpty(gymInDb.MainImage))
                 {
-                    ImageFile.CopyTo(Steam);
+                    var oldFilePath = Path.Combine(imagesFolder, gymInDb.MainImage);
+                    if (System.IO.File.Exists(oldFilePath))
+                    {
+                        System.IO.File.Delete(oldFilePath);
+                    }
                 }
 
-                gym.MainImage = fileName;// بعدل الاسم في الداتا بيز
-
-                // دي عشان لما اخد فايل او صوره جديده يمسح القديم عشان المساحه
-                var oldFilePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", GymInDb.MainImage);
-
-                if (System.IO.File.Exists(oldFilePath))
-                {
-                    System.IO.File.Delete(oldFilePath);
-                }
+                gym.MainImage = fileName;
             }
-
             else
             {
-                gym.MainImage = GymInDb.MainImage;
+                gym.MainImage = gymInDb.MainImage;
             }
-                  _GymRepository.Update(gym);
-            await _GymRepository.CommitAsync();
+
+            _gymRepository.Update(gym);
+            await _gymRepository.CommitAsync();
+
+            TempData["Successful"] = "Gym Updated Successfully";
             return RedirectToAction(nameof(Index));
         }
 
-        public async Task<IActionResult> Delete(int Id)
+        [HttpPost]
+        public async Task<IActionResult> Delete(int id)
         {
-            var gym = await _GymRepository.GetOneAsync(c => c.Id == Id);
-
-            // دي عشان لما اخد فايل او صوره جديده يمسح القديم عشان المساحه
-            var FilePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", gym.MainImage);
-
-            if (System.IO.File.Exists(FilePath))
+            var gym = await _gymRepository.GetOneAsync(g => g.Id == id);
+            if (gym == null)
             {
-                System.IO.File.Delete(FilePath);
+                TempData["Error"] = "Gym Not Found";
+                return RedirectToAction(nameof(Index));
             }
 
-            
-                  _GymRepository.Remove(gym);
-            await _GymRepository.CommitAsync();
+            if (!string.IsNullOrEmpty(gym.MainImage))
+            {
+                var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", gym.MainImage);
+                if (System.IO.File.Exists(filePath))
+                {
+                    System.IO.File.Delete(filePath);
+                }
+            }
 
+            _gymRepository.Remove(gym);
+            await _gymRepository.CommitAsync();
+
+            TempData["Successful"] = "Gym Deleted Successfully";
             return RedirectToAction(nameof(Index));
         }
-
-
     }
 }
