@@ -1,41 +1,36 @@
-﻿using GymHub.Repositories;
+
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace BrandHub.Areas.SuperAdmin.Controllers
+namespace GymHub.Areas.SuperAdmin.Controllers
 {
-    [Area("SuperAdmin")]
+    [Area(CD.SUPERADMIN_AREA)]
+    [Authorize(Roles = CD.SUPER_ADMIN)]
     public class BrandController : Controller
     {
-        private readonly IRepository<Brand> _BrandRepository;
+        private readonly IRepository<Brand> _brandRepository;
 
         public BrandController(IRepository<Brand> brandRepository)
         {
-            _BrandRepository = brandRepository;
+            _brandRepository = brandRepository;
         }
 
+        [HttpGet]
         public async Task<IActionResult> Index(int pageNumber = 1)
         {
-            int pageSize = 5; // عدد العناصر في كل صفحة (ممكن تغيرها براحتك)
-            ///var actors = _Context.Actors.AsQueryable();
-            var actors = await _BrandRepository.GetListAsync();
+            int pageSize = 5;
+            var brands = await _brandRepository.GetListAsync();
 
-            // 1. لو في بحث بالتاريخ
-
-
-            // حساب إجمالي عدد العناصر عشان نعرف هنعمل كم صفحة (لو احتجناها)
-            int totalItems = actors.Count();
-
-            // 2. تطبيق الـ Pagination (تقسيم الصفحات)
-            var pagedActors = actors
+            int totalItems = brands.Count();
+            var pagedBrands = brands
                 .Skip((pageNumber - 1) * pageSize)
                 .Take(pageSize)
-                .AsEnumerable();
+                .ToList();
 
-            // بنبعت رقم الصفحة الحالية وإجمالي الصفحات للـ View عشان أزرار التنقل
             ViewBag.CurrentPage = pageNumber;
             ViewBag.TotalPages = (int)Math.Ceiling((double)totalItems / pageSize);
 
-            return View(pagedActors);
+            return View(pagedBrands);
         }
 
         [HttpGet]
@@ -45,97 +40,120 @@ namespace BrandHub.Areas.SuperAdmin.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Create(Brand brand, IFormFile ImageFile) // الشرح تحت 
+        public async Task<IActionResult> Create(Brand brand, IFormFile? ImageFile)
         {
+            if (!ModelState.IsValid)
+            {
+                return View(brand);
+            }
+
             if (ImageFile != null && ImageFile.Length > 0)
             {
-                var fileName = Guid.NewGuid().ToString() + "-" + ImageFile.FileName;
+                var imagesFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images");
+                Directory.CreateDirectory(imagesFolder);
 
-                var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", fileName);
+                var fileName = $"{Guid.NewGuid()}{Path.GetExtension(ImageFile.FileName)}";
+                var filePath = Path.Combine(imagesFolder, fileName);
 
-                using (var Stream = System.IO.File.Create(filePath))
-                {
-                    ImageFile.CopyTo(Stream);
-                }
+                await using var stream = System.IO.File.Create(filePath);
+                await ImageFile.CopyToAsync(stream);
 
                 brand.MainImage = fileName;
-
             }
-            ///_Context.Actors.Add(actor);
-            ///_Context.SaveChanges();
-            await _BrandRepository.AddAsync(brand);
-            await _BrandRepository.CommitAsync();
 
+            await _brandRepository.AddAsync(brand);
+            await _brandRepository.CommitAsync();
+
+            TempData["Successful"] = "Brand Created Successfully";
             return RedirectToAction(nameof(Index));
         }
 
         [HttpGet]
-        public async Task<IActionResult> Update(int Id)
+        public async Task<IActionResult> Update(int id)
         {
-            var brand = await _BrandRepository.GetOneAsync(g => g.Id == Id);
-
+            var brand = await _brandRepository.GetOneAsync(g => g.Id == id);
             if (brand == null)
             {
-                return NotFound();
+                TempData["Error"] = "Brand Not Found";
+                return RedirectToAction(nameof(Index));
             }
+
             return View(brand);
         }
 
         [HttpPost]
-        public async Task<IActionResult> Update(Brand brand, IFormFile ImageFile)
+        public async Task<IActionResult> Update(Brand brand, IFormFile? ImageFile)
         {
-            var BrandInDb = await _BrandRepository.GetOneAsync(g => g.Id == brand.Id , isTracked:false );
+            if (!ModelState.IsValid)
+            {
+                return View(brand);
+            }
+
+            var brandInDb = await _brandRepository.GetOneAsync(g => g.Id == brand.Id, isTracked: false);
+            if (brandInDb == null)
+            {
+                TempData["Error"] = "Brand Not Found";
+                return RedirectToAction(nameof(Index));
+            }
 
             if (ImageFile != null && ImageFile.Length > 0)
             {
-                var fileName = Guid.NewGuid() + "-" + ImageFile.FileName;
-                var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", fileName);
+                var imagesFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images");
+                Directory.CreateDirectory(imagesFolder);
 
-                using (var Steam = System.IO.File.Create(filePath))//
+                var fileName = $"{Guid.NewGuid()}{Path.GetExtension(ImageFile.FileName)}";
+                var filePath = Path.Combine(imagesFolder, fileName);
+
+                await using var stream = System.IO.File.Create(filePath);
+                await ImageFile.CopyToAsync(stream);
+
+                if (!string.IsNullOrEmpty(brandInDb.MainImage))
                 {
-                    ImageFile.CopyTo(Steam);
+                    var oldFilePath = Path.Combine(imagesFolder, brandInDb.MainImage);
+                    if (System.IO.File.Exists(oldFilePath))
+                    {
+                        System.IO.File.Delete(oldFilePath);
+                    }
                 }
 
-                brand.MainImage = fileName;// بعدل الاسم في الداتا بيز
-
-                // دي عشان لما اخد فايل او صوره جديده يمسح القديم عشان المساحه
-                var oldFilePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", BrandInDb.MainImage);
-
-                if (System.IO.File.Exists(oldFilePath))
-                {
-                    System.IO.File.Delete(oldFilePath);
-                }
+                brand.MainImage = fileName;
             }
-
             else
             {
-                brand.MainImage = BrandInDb.MainImage;
+                brand.MainImage = brandInDb.MainImage;
             }
-            _BrandRepository.Update(brand);
-            await _BrandRepository.CommitAsync();
+
+            _brandRepository.Update(brand);
+            await _brandRepository.CommitAsync();
+
+            TempData["Successful"] = "Brand Updated Successfully";
             return RedirectToAction(nameof(Index));
         }
 
-        public async Task<IActionResult> Delete(int Id)
+        [HttpPost]
+        public async Task<IActionResult> Delete(int id)
         {
-            var brand = await _BrandRepository.GetOneAsync(c => c.Id == Id);
-
-            // دي عشان لما اخد فايل او صوره جديده يمسح القديم عشان المساحه
-            var FilePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", brand.MainImage);
-
-            if (System.IO.File.Exists(FilePath))
+            var brand = await _brandRepository.GetOneAsync(c => c.Id == id);
+            if (brand == null)
             {
-                System.IO.File.Delete(FilePath);
+                TempData["Error"] = "Brand Not Found";
+                return RedirectToAction(nameof(Index));
             }
 
+            if (!string.IsNullOrEmpty(brand.MainImage))
+            {
+                var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", brand.MainImage);
+                if (System.IO.File.Exists(filePath))
+                {
+                    System.IO.File.Delete(filePath);
+                }
+            }
 
-            _BrandRepository.Remove(brand);
-            await _BrandRepository.CommitAsync();
+            _brandRepository.Remove(brand);
+            await _brandRepository.CommitAsync();
 
+            TempData["Successful"] = "Brand Deleted Successfully";
             return RedirectToAction(nameof(Index));
         }
-
     }
 }
-      
-
