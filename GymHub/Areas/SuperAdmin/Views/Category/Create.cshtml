@@ -1,0 +1,53 @@
+﻿@model GymHub.Models.Category
+<link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+
+<div class="gh-admin-page">
+    <div class="gh-admin-card">
+        <div class="gh-admin-header">
+            <div>
+                <span class="gh-admin-eyebrow">SuperAdmin</span>
+                <h2 class="gh-admin-title">Create <span>Category</span></h2>
+            </div>
+
+            <a asp-area="SuperAdmin"
+               asp-controller="Category"
+               asp-action="Index"
+               class="gh-btn-edit">
+                Back to List
+            </a>
+        </div>
+
+        <form asp-area="SuperAdmin"
+              asp-controller="Category"
+              asp-action="Create"
+              method="post">
+            @Html.AntiForgeryToken()
+
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="mb-3">
+                <label asp-for="Title" class="form-label"></label>
+                <input asp-for="Title"
+                       maxlength="50"
+                       class="form-control gh-input"
+                       placeholder="Enter category title" />
+                <span asp-validation-for="Title" class="text-danger"></span>
+            </div>
+
+            <div class="mb-4 form-check">
+                <input asp-for="Status" class="form-check-input" />
+                <label asp-for="Status" class="form-check-label">Active</label>
+            </div>
+
+            <div class="gh-actions">
+                <button type="submit" class="gh-btn-gold">Save Category</button>
+                <a asp-area="SuperAdmin"
+                   asp-controller="Category"
+                   asp-action="Index"
+                   class="gh-btn-delete">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>

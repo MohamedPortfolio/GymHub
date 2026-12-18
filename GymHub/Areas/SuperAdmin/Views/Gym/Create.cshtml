@@ -1,0 +1,87 @@
+﻿@model GymHub.Models.Gym
+<link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+
+<div class="gh-admin-page">
+    <div class="gh-admin-card">
+        <div class="gh-admin-header">
+            <div>
+                <span class="gh-admin-eyebrow">SuperAdmin</span>
+                <h2 class="gh-admin-title">Create <span>Gym</span></h2>
+            </div>
+
+            <a asp-area="SuperAdmin"
+               asp-controller="Gym"
+               asp-action="Index"
+               class="gh-btn-edit">
+                Back to List
+            </a>
+        </div>
+
+        <form asp-area="SuperAdmin"
+              asp-controller="Gym"
+              asp-action="Create"
+              method="post"
+              enctype="multipart/form-data">
+            @Html.AntiForgeryToken()
+
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="mb-3">
+                <label asp-for="Name" class="form-label"></label>
+                <input asp-for="Name"
+                       maxlength="50"
+                       class="form-control gh-input"
+                       placeholder="Enter gym name" />
+                <span asp-validation-for="Name" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Email" class="form-label"></label>
+                <input asp-for="Email"
+                       type="email"
+                       class="form-control gh-input"
+                       placeholder="gym@example.com" />
+                <span asp-validation-for="Email" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="AdminUserId" class="form-label">Gym Admin</label>
+                <select asp-for="AdminUserId"
+                        asp-items="ViewBag.Admins"
+                        class="form-select gh-input">
+                    <option value="">-- Select Gym Admin --</option>
+                </select>
+                <span asp-validation-for="AdminUserId" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Description" class="form-label"></label>
+                <textarea asp-for="Description"
+                          rows="4"
+                          maxlength="2000"
+                          class="form-control gh-input"
+                          placeholder="Enter gym description"></textarea>
+                <span asp-validation-for="Description" class="text-danger"></span>
+            </div>
+
+            <div class="mb-4">
+                <label for="imageFile" class="form-label">Gym Image</label>
+                <input type="file"
+                       id="imageFile"
+                       name="imageFile"
+                       accept="image/*"
+                       class="form-control gh-input" />
+            </div>
+
+            <div class="gh-actions">
+                <button type="submit" class="gh-btn-gold">Save Gym</button>
+                <a asp-area="SuperAdmin"
+                   asp-controller="Gym"
+                   asp-action="Index"
+                   class="gh-btn-delete">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>

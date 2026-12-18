@@ -1,0 +1,79 @@
+﻿@model IEnumerable<GymHub.Models.Category>
+<link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+
+<div class="gh-admin-page">
+    <div class="gh-admin-card">
+        <div class="gh-admin-header">
+            <div>
+                <span class="gh-admin-eyebrow">SuperAdmin</span>
+                <h2 class="gh-admin-title">Categories <span>List</span></h2>
+            </div>
+
+            <a asp-area="SuperAdmin" asp-controller="Category" asp-action="Create" class="gh-btn-gold">
+                + Add Category
+            </a>
+        </div>
+
+        <div class="gh-table-wrap">
+            <table class="gh-table">
+                <thead>
+                    <tr>
+                        <th style="width: 80px;">#</th>
+                        <th>Title</th>
+                        <th style="width: 140px;">Status</th>
+                        <th style="width: 190px;" class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        foreach (var item in Model)
+                        {
+                            <tr>
+                                <td>@item.Id</td>
+                                <td>@item.Title</td>
+                                <td>
+                                    @if (item.Status)
+                                    {
+                                        <span class="gh-badge gh-badge-active">Active</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="gh-badge gh-badge-inactive">Inactive</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="gh-actions">
+                                        <a asp-area="SuperAdmin"
+                                           asp-controller="Category"
+                                           asp-action="Update"
+                                           asp-route-id="@item.Id"
+                                           class="gh-btn-edit">
+                                            Update
+                                        </a>
+
+                                        <form asp-area="SuperAdmin"
+                                              asp-controller="Category"
+                                              asp-action="Delete"
+                                              asp-route-id="@item.Id"
+                                              method="post"
+                                              onsubmit="return confirm('Delete this category?');">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="gh-btn-delete">Delete</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="4" class="text-center py-4" style="color:#aaa;">No categories found.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div></div>

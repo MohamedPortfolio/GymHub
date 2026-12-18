@@ -1,0 +1,73 @@
+﻿@model GymHub.Models.Brand
+<link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+
+
+<div class="gh-admin-page">
+    <div class="gh-admin-card">
+        <div class="gh-admin-header">
+            <div>
+                <span class="gh-admin-eyebrow">SuperAdmin</span>
+                <h2 class="gh-admin-title">Update <span>Brand</span></h2>
+            </div>
+
+            <a asp-area="SuperAdmin"
+               asp-controller="Brand"
+               asp-action="Index"
+               class="gh-btn-edit">
+                Back to List
+            </a>
+        </div>
+
+        <form asp-area="SuperAdmin"
+              asp-controller="Brand"
+              asp-action="Update"
+              method="post"
+              enctype="multipart/form-data">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="Id" />
+            <input type="hidden" asp-for="MainImage" />
+
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="mb-3">
+                <label asp-for="Name" class="form-label"></label>
+                <input asp-for="Name"
+                       maxlength="50"
+                       class="form-control gh-input"
+                       placeholder="Enter brand name" />
+                <span asp-validation-for="Name" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label d-block">Current Image</label>
+                <img src="~/Images/@(string.IsNullOrWhiteSpace(Model.MainImage) ? "Default.png" : Model.MainImage)"
+                     alt="@Model.Name"
+                     style="width: 72px; height: 72px; object-fit: cover; border-radius: 8px; border: 1px solid #49351e;" />
+            </div>
+
+            <div class="mb-3">
+                <label for="imageFile" class="form-label">Replace Image</label>
+                <input type="file"
+                       id="imageFile"
+                       name="imageFile"
+                       accept="image/*"
+                       class="form-control gh-input" />
+            </div>
+
+            <div class="mb-4 form-check">
+                <input asp-for="Status" class="form-check-input" />
+                <label asp-for="Status" class="form-check-label">Active</label>
+            </div>
+
+            <div class="gh-actions">
+                <button type="submit" class="gh-btn-gold">Update Brand</button>
+                <a asp-area="SuperAdmin"
+                   asp-controller="Brand"
+                   asp-action="Index"
+                   class="gh-btn-delete">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
