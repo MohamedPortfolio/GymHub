@@ -1,7 +1,3 @@
-
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
-
 namespace GymHub.Areas.SuperAdmin.Controllers
 {
     [Area(CD.SUPERADMIN_AREA)]
@@ -16,47 +12,51 @@ namespace GymHub.Areas.SuperAdmin.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Index(int pageNumber = 1)
+        [HttpGet]
+        public async Task<IActionResult> Index()
         {
-            int pageSize = 5;
             var brands = await _brandRepository.GetListAsync();
+            var brandsVM = brands.Select(b => new BrandVM
+            {
+                Id = b.Id,
+                Name = b.Name,
+                MainImage = b.MainImage,
+                Status = b.Status
+            }).ToList();
 
-            int totalItems = brands.Count();
-            var pagedBrands = brands
-                .Skip((pageNumber - 1) * pageSize)
-                .Take(pageSize)
-                .ToList();
-
-            ViewBag.CurrentPage = pageNumber;
-            ViewBag.TotalPages = (int)Math.Ceiling((double)totalItems / pageSize);
-
-            return View(pagedBrands);
+            return View(brandsVM);
         }
 
         [HttpGet]
         public IActionResult Create()
         {
-            return View();
+            return View(new BrandVM());
         }
 
         [HttpPost]
-        public async Task<IActionResult> Create(Brand brand, IFormFile? ImageFile)
+        public async Task<IActionResult> Create(BrandVM brandVM)
         {
             if (!ModelState.IsValid)
             {
-                return View(brand);
+                return View(brandVM);
             }
 
-            if (ImageFile != null && ImageFile.Length > 0)
+            var brand = new Brand
+            {
+                Name = brandVM.Name,
+                Status = brandVM.Status
+            };
+
+            if (brandVM.ImageFile != null && brandVM.ImageFile.Length > 0)
             {
                 var imagesFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images");
                 Directory.CreateDirectory(imagesFolder);
 
-                var fileName = $"{Guid.NewGuid()}{Path.GetExtension(ImageFile.FileName)}";
+                var fileName = $"{Guid.NewGuid()}{Path.GetExtension(brandVM.ImageFile.FileName)}";
                 var filePath = Path.Combine(imagesFolder, fileName);
 
                 await using var stream = System.IO.File.Create(filePath);
-                await ImageFile.CopyToAsync(stream);
+                await brandVM.ImageFile.CopyToAsync(stream);
 
                 brand.MainImage = fileName;
             }
@@ -67,45 +67,55 @@ namespace GymHub.Areas.SuperAdmin.Controllers
             TempData["Successful"] = "Brand Created Successfully";
             return RedirectToAction(nameof(Index));
         }
-
         [HttpGet]
         public async Task<IActionResult> Update(int id)
         {
-            var brand = await _brandRepository.GetOneAsync(g => g.Id == id);
+            var brand = await _brandRepository.GetOneAsync(b => b.Id == id);
             if (brand == null)
             {
                 TempData["Error"] = "Brand Not Found";
                 return RedirectToAction(nameof(Index));
             }
 
-            return View(brand);
+            var vm = new BrandVM
+            {
+                Id = brand.Id,
+                Name = brand.Name,
+                MainImage = brand.MainImage,
+                Status = brand.Status
+            };
+
+            return View(vm);
         }
 
         [HttpPost]
-        public async Task<IActionResult> Update(Brand brand, IFormFile? ImageFile)
+        public async Task<IActionResult> Update(BrandVM brandVM)
         {
             if (!ModelState.IsValid)
             {
-                return View(brand);
+                return View(brandVM);
             }
 
-            var brandInDb = await _brandRepository.GetOneAsync(g => g.Id == brand.Id, isTracked: false);
+            var brandInDb = await _brandRepository.GetOneAsync(b => b.Id == brandVM.Id);
             if (brandInDb == null)
             {
                 TempData["Error"] = "Brand Not Found";
                 return RedirectToAction(nameof(Index));
             }
 
-            if (ImageFile != null && ImageFile.Length > 0)
+            brandInDb.Name = brandVM.Name;
+            brandInDb.Status = brandVM.Status;
+
+            if (brandVM.ImageFile != null && brandVM.ImageFile.Length > 0)
             {
                 var imagesFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images");
                 Directory.CreateDirectory(imagesFolder);
 
-                var fileName = $"{Guid.NewGuid()}{Path.GetExtension(ImageFile.FileName)}";
+                var fileName = $"{Guid.NewGuid()}{Path.GetExtension(brandVM.ImageFile.FileName)}";
                 var filePath = Path.Combine(imagesFolder, fileName);
 
                 await using var stream = System.IO.File.Create(filePath);
-                await ImageFile.CopyToAsync(stream);
+                await brandVM.ImageFile.CopyToAsync(stream);
 
                 if (!string.IsNullOrEmpty(brandInDb.MainImage))
                 {
@@ -116,14 +126,10 @@ namespace GymHub.Areas.SuperAdmin.Controllers
                     }
                 }
 
-                brand.MainImage = fileName;
-            }
-            else
-            {
-                brand.MainImage = brandInDb.MainImage;
+                brandInDb.MainImage = fileName;
             }
 
-            _brandRepository.Update(brand);
+            _brandRepository.Update(brandInDb);
             await _brandRepository.CommitAsync();
 
             TempData["Successful"] = "Brand Updated Successfully";
@@ -133,7 +139,7 @@ namespace GymHub.Areas.SuperAdmin.Controllers
         [HttpPost]
         public async Task<IActionResult> Delete(int id)
         {
-            var brand = await _brandRepository.GetOneAsync(c => c.Id == id);
+            var brand = await _brandRepository.GetOneAsync(b => b.Id == id);
             if (brand == null)
             {
                 TempData["Error"] = "Brand Not Found";

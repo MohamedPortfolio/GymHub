@@ -1,9 +1,7 @@
-@model IEnumerable<GymHub.Models.Gym>
+@model IEnumerable<GymHub.ViewModel.GymVM>
 
 @{
     ViewData["Title"] = "Gyms Management";
-    int currentPage = ViewBag.CurrentPage ?? 1;
-    int totalPages = ViewBag.TotalPages ?? 1;
 }
 
 <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
@@ -48,7 +46,7 @@
                             </td>
                             <td class="fw-semibold text-light">@item.Name</td>
                             <td class="text-secondary">@item.Email</td>
-                            <td class="text-secondary">@(item.GymAdmin?.UserName ?? item.GymAdmin?.Email ?? "—")</td>
+                            <td class="text-secondary">@(item.AdminUserName ?? "—")</td>
                             <td class="text-end">
                                 <div class="d-inline-flex gap-1">
                                     <a asp-area="SuperAdmin"
@@ -85,27 +83,4 @@
             </tbody>
         </table>
     </div>
-
-    @if (totalPages > 1)
-    {
-        <div class="d-flex justify-content-end mt-3 pt-3 border-top border-secondary border-opacity-25">
-            <ul class="pagination pagination-sm mb-0 gap-1">
-                <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
-                    <a class="page-link bg-dark text-light border-secondary"
-                       asp-action="Index" asp-route-pageNumber="@(currentPage - 1)">Previous</a>
-                </li>
-                @for (int i = 1; i <= totalPages; i++)
-                {
-                    <li class="page-item @(i == currentPage ? "active" : "")">
-                        <a class="page-link @(i == currentPage ? "bg-danger border-danger text-white" : "bg-dark text-light border-secondary")"
-                           asp-action="Index" asp-route-pageNumber="@i">@i</a>
-                    </li>
-                }
-                <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
-                    <a class="page-link bg-dark text-light border-secondary"
-                       asp-action="Index" asp-route-pageNumber="@(currentPage + 1)">Next</a>
-                </li>
-            </ul>
-        </div>
-    }
 </div>
