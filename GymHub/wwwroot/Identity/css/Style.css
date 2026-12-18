@@ -136,3 +136,43 @@
     max-height: 290px;
     object-fit: contain;
 }
+#toast-container > .toast:not(.show) {
+    display: block;
+}
+
+#toast-container > .toast {
+    background-color: #14171d;
+    color: #f8f9fa;
+    border-radius: 0.75rem;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 15px 18px 15px 50px;
+    background-image: none !important;
+    opacity: 0.98;
+}
+
+#toast-container > .toast-success {
+    border-left: 4px solid #22c55e;
+}
+
+#toast-container > .toast-error {
+    border-left: 4px solid #e50914;
+}
+
+#toast-container > .toast-success .toast-progress {
+    background-color: #22c55e;
+    opacity: 0.85;
+}
+
+#toast-container > .toast-error .toast-progress {
+    background-color: #e50914;
+    opacity: 0.85;
+}
+
+#toast-container > .toast-close-button {
+    color: #9ca3af;
+}
+
+    #toast-container > .toast-close-button:hover {
+        color: #ffffff;
+    }

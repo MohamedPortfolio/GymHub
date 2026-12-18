@@ -1,14 +1,23 @@
-﻿    @if (TempData["Error"] != null)
-    {
-        <script>
-            toastr.error('@TempData["Error"]');
+﻿<script>
+    toastr.options = {
+        closeButton: true,
+        progressBar: true,
+        positionClass: "toast-top-right",
+        timeOut: 2500,
+        extendedTimeOut: 1000
+    };
+</script>
 
-        </script>
-    }
+@if (TempData["Error"] != null)
+{
+    <script>
+        toastr.error("@TempData["Error"]");
+    </script>
+}
 
-    @if (TempData["Successful"] != null)
-    {
-        <script>
-        toastr.success('@TempData["Successful"]');
-        </script>
-    }
+@if (TempData["Successful"] != null)
+{
+    <script>
+        toastr.success("@TempData["Successful"]");
+    </script>
+}
