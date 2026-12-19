@@ -27,7 +27,6 @@
                     <th>Image</th>
                     <th>Name</th>
                     <th>Description</th>
-                    <th>Gym ID</th>
                     <th class="text-center">Actions</th>
                 </tr>
             </thead>
@@ -40,7 +39,7 @@
                             <td>
                                 @if (!string.IsNullOrEmpty(item.MainImage))
                                 {
-                                    <img src="~/images/sections/@item.MainImage"
+                                    <img src="~/GymAdmin/Images/Section/@item.MainImage"
                                          alt="@item.Name"
                                          width="60"
                                          height="60"
@@ -62,14 +61,10 @@
                                 @item.Description
                             </td>
 
-                            <td>
-                                <span class="badge bg-secondary">@item.GymId</span>
-                            </td>
-
                             <td class="text-center text-nowrap">
                                 <a asp-area="GymAdmin"
                                    asp-controller="Section"
-                                   asp-action="Edit"
+                                   asp-action="Update"
                                    asp-route-id="@item.Id"
                                    class="btn btn-sm btn-warning me-1">
                                     <i class="bi bi-pencil me-1"></i> Edit
@@ -92,7 +87,7 @@
                 else
                 {
                     <tr>
-                        <td colspan="5" class="text-center text-secondary py-4">
+                        <td colspan="4" class="text-center text-secondary py-4">
                             No sections found.
                         </td>
                     </tr>

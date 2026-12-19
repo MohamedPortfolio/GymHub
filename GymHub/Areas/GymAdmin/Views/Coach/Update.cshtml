@@ -51,7 +51,7 @@
 
             <div class="col-md-6">
                 <label asp-for="SectionId" class="form-label text-light small fw-semibold">Section</label>
-                <select asp-for="SectionId" asp-items="ViewBag.Sections" class="form-select gymhub-input">
+                <select asp-for="SectionId" asp-items="Model.Sections" class="form-select gymhub-input">
                     <option value="">-- Select Section --</option>
                 </select>
                 <span asp-validation-for="SectionId" class="text-danger small"></span>
@@ -67,7 +67,7 @@
                 <label class="form-label text-light small fw-semibold">Coach Image</label>
                 <div class="p-3 rounded-3 text-center" style="background-color: #1c2028; border: 1px solid #2e3440;">
                     <img id="imagePreview"
-                         src="@Url.Content("~/images/coaches/" + (string.IsNullOrWhiteSpace(Model.MainImage) ? "Default.png" : Model.MainImage))"
+                         src="@Url.Content("~/GymAdmin/Images/Coach" + (string.IsNullOrWhiteSpace(Model.MainImage) ? "Default.png" : Model.MainImage))"
                          alt="@Model.FName @Model.LName"
                          class="rounded-3 mb-3"
                          style="width: 100%; max-width: 240px; height: 150px; object-fit: cover; border: 1px solid rgba(255,255,255,0.12);" />

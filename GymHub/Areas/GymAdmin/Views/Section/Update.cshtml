@@ -22,7 +22,7 @@
 <div class="card gymhub-admin-card p-4">
     <form asp-area="GymAdmin"
           asp-controller="Section"
-          asp-action="Edit"
+          asp-action="Update"
           method="post"
           enctype="multipart/form-data">
 
@@ -31,16 +31,10 @@
         <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
 
         <div class="row g-3">
-            <div class="col-md-6">
+            <div class="col-12">
                 <label asp-for="Name" class="form-label text-light small fw-semibold">Section Name</label>
                 <input asp-for="Name" class="form-control gymhub-input" placeholder="Enter section name" />
                 <span asp-validation-for="Name" class="text-danger small"></span>
-            </div>
-
-            <div class="col-md-6">
-                <label asp-for="GymId" class="form-label text-light small fw-semibold">Gym ID</label>
-                <input asp-for="GymId" type="number" class="form-control gymhub-input" placeholder="Enter Gym ID" />
-                <span asp-validation-for="GymId" class="text-danger small"></span>
             </div>
 
             <div class="col-12">
@@ -53,7 +47,7 @@
                 <label class="form-label text-light small fw-semibold">Section Image</label>
                 <div class="p-3 rounded-3 text-center" style="background-color: #1c2028; border: 1px solid #2e3440;">
                     <img id="imagePreview"
-                         src="@Url.Content("~/images/sections/" + (string.IsNullOrWhiteSpace(Model.MainImage) ? "Default.png" : Model.MainImage))"
+                         src="@Url.Content("~/GymAdmin/Images/Section/" + (string.IsNullOrWhiteSpace(Model.MainImage) ? "Default.png" : Model.MainImage))"
                          alt="@Model.Name"
                          class="rounded-3 mb-3"
                          style="width: 100%; max-width: 240px; height: 150px; object-fit: cover; border: 1px solid rgba(255,255,255,0.12);" />

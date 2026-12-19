@@ -1,5 +1,4 @@
-﻿
-using System.ComponentModel.DataAnnotations;
+﻿using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace GymHub.ViewModel
 {
@@ -9,7 +8,7 @@ namespace GymHub.ViewModel
 
         [Required]
         [MaxLength(50)]
-        public string Title { get; set; }
+        public string Title { get; set; } = string.Empty;
 
         [Required]
         [Range(0, 999999)]
@@ -33,5 +32,7 @@ namespace GymHub.ViewModel
         public int SectionId { get; set; }
 
         public string? SectionName { get; set; }
+
+        public List<SelectListItem> Sections { get; set; } = new();
     }
 }
