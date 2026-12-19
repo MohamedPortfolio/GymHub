@@ -6,52 +6,75 @@ namespace GymHub.Areas.GymAdmin.Controllers
     {
         private readonly IRepository<Section> _sectionRepository;
         private readonly IRepository<Gym> _gymRepository;
-        private readonly IWebHostEnvironment _webHostEnvironment;
+        private readonly UserManager<ApplicationUser> _userManager;
 
         public SectionController(
             IRepository<Section> sectionRepository,
             IRepository<Gym> gymRepository,
-            IWebHostEnvironment webHostEnvironment)
+            UserManager<ApplicationUser> userManager)
         {
             _sectionRepository = sectionRepository;
             _gymRepository = gymRepository;
-            _webHostEnvironment = webHostEnvironment;
+            _userManager = userManager;
+        }
+
+        private async Task<Gym?> GetCurrentGymAsync()
+        {
+            var userId = _userManager.GetUserId(User);
+            if (string.IsNullOrEmpty(userId))
+                return null;
+
+            return await _gymRepository.GetOneAsync(g => g.AdminUserId == userId);
         }
 
         [HttpGet]
         public async Task<IActionResult> Index()
         {
-            var sections = await _sectionRepository.GetListAsync();
+            var gym = await GetCurrentGymAsync();
+            if (gym == null)
+            {
+                TempData["Error"] = "No gym is assigned to your account.";
+                return View(new List<SectionVM>());
+            }
+
+            var sections = await _sectionRepository.GetListAsync(s => s.GymId == gym.Id);
 
             var sectionVM = sections.Select(s => new SectionVM
             {
                 Id = s.Id,
                 Name = s.Name,
                 Description = s.Description,
-                MainImage = s.MainImage,
-                GymId = s.GymId
+                MainImage = s.MainImage
             }).ToList();
 
             return View(sectionVM);
         }
 
         [HttpGet]
-        public IActionResult Create()
+        public async Task<IActionResult> Create()
         {
-            return View();
+            var gym = await GetCurrentGymAsync();
+            if (gym == null)
+            {
+                TempData["Error"] = "No gym is assigned to your account.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            return View(new SectionVM());
         }
 
         [HttpPost]
         public async Task<IActionResult> Create(SectionVM sectionVM)
         {
-            if (!ModelState.IsValid)
+            var gym = await GetCurrentGymAsync();
+            if (gym == null)
             {
-                return View(sectionVM);
+                TempData["Error"] = "No gym is assigned to your account.";
+                return RedirectToAction(nameof(Index));
             }
 
-            if (!await _gymRepository.AnyAsync(g => g.Id == sectionVM.GymId))
+            if (!ModelState.IsValid)
             {
-                ModelState.AddModelError("GymId", "Please select an existing Gym.");
                 return View(sectionVM);
             }
 
@@ -59,7 +82,7 @@ namespace GymHub.Areas.GymAdmin.Controllers
 
             if (sectionVM.ImageFile != null && sectionVM.ImageFile.Length > 0)
             {
-                var uploadsFolder = Path.Combine(_webHostEnvironment.WebRootPath, "images", "sections");
+                var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "GymAdmin", "Images", "Section");
                 Directory.CreateDirectory(uploadsFolder);
 
                 imageName = $"{Guid.NewGuid()}{Path.GetExtension(sectionVM.ImageFile.FileName)}";
@@ -74,7 +97,7 @@ namespace GymHub.Areas.GymAdmin.Controllers
                 Name = sectionVM.Name,
                 Description = sectionVM.Description,
                 MainImage = imageName,
-                GymId = sectionVM.GymId
+                GymId = gym.Id
             };
 
             await _sectionRepository.AddAsync(section);
@@ -85,9 +108,16 @@ namespace GymHub.Areas.GymAdmin.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Edit(int id)
+        public async Task<IActionResult> Update(int id)
         {
-            var section = await _sectionRepository.GetOneAsync(s => s.Id == id);
+            var gym = await GetCurrentGymAsync();
+            if (gym == null)
+            {
+                TempData["Error"] = "No gym is assigned to your account.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var section = await _sectionRepository.GetOneAsync(s => s.Id == id && s.GymId == gym.Id);
             if (section == null)
             {
                 TempData["Error"] = "Section Not Found";
@@ -99,44 +129,43 @@ namespace GymHub.Areas.GymAdmin.Controllers
                 Id = section.Id,
                 Name = section.Name,
                 Description = section.Description,
-                MainImage = section.MainImage,
-                GymId = section.GymId
+                MainImage = section.MainImage
             };
 
             return View(sectionVM);
         }
 
         [HttpPost]
-        public async Task<IActionResult> Edit(SectionVM sectionVM)
+        public async Task<IActionResult> Update(SectionVM sectionVM)
         {
+            var gym = await GetCurrentGymAsync();
+            if (gym == null)
+            {
+                TempData["Error"] = "No gym is assigned to your account.";
+                return RedirectToAction(nameof(Index));
+            }
+
             if (!ModelState.IsValid)
             {
                 return View(sectionVM);
             }
 
-            var section = await _sectionRepository.GetOneAsync(s => s.Id == sectionVM.Id);
+            var section = await _sectionRepository.GetOneAsync(s => s.Id == sectionVM.Id && s.GymId == gym.Id);
             if (section == null)
             {
                 TempData["Error"] = "Section Not Found";
                 return RedirectToAction(nameof(Index));
             }
 
-            if (!await _gymRepository.AnyAsync(g => g.Id == sectionVM.GymId))
-            {
-                ModelState.AddModelError("GymId", "Please select an existing Gym.");
-                return View(sectionVM);
-            }
-
             section.Name = sectionVM.Name;
             section.Description = sectionVM.Description;
-            section.GymId = sectionVM.GymId;
 
             string? newImageName = null;
             string? oldImageName = section.MainImage;
 
             if (sectionVM.ImageFile != null && sectionVM.ImageFile.Length > 0)
             {
-                var uploadsFolder = Path.Combine(_webHostEnvironment.WebRootPath, "images", "sections");
+                var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "GymAdmin", "Images", "Section");
                 Directory.CreateDirectory(uploadsFolder);
 
                 newImageName = $"{Guid.NewGuid()}{Path.GetExtension(sectionVM.ImageFile.FileName)}";
@@ -151,9 +180,9 @@ namespace GymHub.Areas.GymAdmin.Controllers
             _sectionRepository.Update(section);
             await _sectionRepository.CommitAsync();
 
-            if (newImageName != null && !string.IsNullOrEmpty(oldImageName) && oldImageName != "Default.png")
+            if (newImageName != null && !string.IsNullOrEmpty(oldImageName) && !oldImageName.Equals("Default.png", StringComparison.OrdinalIgnoreCase))
             {
-                var oldImagePath = Path.Combine(_webHostEnvironment.WebRootPath, "images", "sections", Path.GetFileName(oldImageName));
+                var oldImagePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "GymAdmin", "Images", "Section", Path.GetFileName(oldImageName));
                 if (System.IO.File.Exists(oldImagePath))
                 {
                     System.IO.File.Delete(oldImagePath);
@@ -167,7 +196,14 @@ namespace GymHub.Areas.GymAdmin.Controllers
         [HttpPost]
         public async Task<IActionResult> Delete(int id)
         {
-            var section = await _sectionRepository.GetOneAsync(s => s.Id == id);
+            var gym = await GetCurrentGymAsync();
+            if (gym == null)
+            {
+                TempData["Error"] = "No gym is assigned to your account.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var section = await _sectionRepository.GetOneAsync(s => s.Id == id && s.GymId == gym.Id);
             if (section == null)
             {
                 TempData["Error"] = "Section Not Found";
@@ -187,9 +223,9 @@ namespace GymHub.Areas.GymAdmin.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            if (!string.IsNullOrEmpty(imageName) && imageName != "Default.png")
+            if (!string.IsNullOrEmpty(imageName) && !imageName.Equals("Default.png", StringComparison.OrdinalIgnoreCase))
             {
-                var imagePath = Path.Combine(_webHostEnvironment.WebRootPath, "images", "sections", Path.GetFileName(imageName));
+                var imagePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "GymAdmin", "Images", "Section", Path.GetFileName(imageName));
                 if (System.IO.File.Exists(imagePath))
                 {
                     System.IO.File.Delete(imagePath);

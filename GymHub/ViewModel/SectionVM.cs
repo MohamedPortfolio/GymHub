@@ -5,19 +5,19 @@ namespace GymHub.ViewModel
 {
     public class SectionVM
     {
-        [Key]
         public int Id { get; set; }
 
+        [Required]
         [MaxLength(50)]
-        public string Name { get; set; }
+        public string Name { get; set; } = string.Empty;
 
+        [Required]
         [MaxLength(200)]
-        public string Description { get; set; }
+        public string Description { get; set; } = string.Empty;
 
         public string? MainImage { get; set; } = "Default.png";
 
         public IFormFile? ImageFile { get; set; }
-
-        public int GymId { get; set; }
     }
 }
+

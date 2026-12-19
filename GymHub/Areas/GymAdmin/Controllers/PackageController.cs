@@ -8,25 +8,54 @@ namespace GymHub.Areas.GymAdmin.Controllers
     {
         private readonly IRepository<Package> _packageRepository;
         private readonly IRepository<Section> _sectionRepository;
+        private readonly IRepository<Gym> _gymRepository;
+        private readonly UserManager<ApplicationUser> _userManager;
 
         public PackageController(
             IRepository<Package> packageRepository,
-            IRepository<Section> sectionRepository)
+            IRepository<Section> sectionRepository,
+            IRepository<Gym> gymRepository,
+            UserManager<ApplicationUser> userManager)
         {
             _packageRepository = packageRepository;
             _sectionRepository = sectionRepository;
+            _gymRepository = gymRepository;
+            _userManager = userManager;
         }
 
-        private async Task LoadSections(int? selectedSectionId = null)
+        private async Task<Gym?> GetCurrentGymAsync()
         {
-            var sections = await _sectionRepository.GetListAsync();
-            ViewBag.Sections = new SelectList(sections, "Id", "Name", selectedSectionId);
+            var userId = _userManager.GetUserId(User);
+            if (string.IsNullOrEmpty(userId))
+                return null;
+
+            return await _gymRepository.GetOneAsync(g => g.AdminUserId == userId);
+        }
+
+        private async Task<List<SelectListItem>> GetSectionsAsync(int gymId, int? selectedSectionId = null)
+        {
+            var sections = await _sectionRepository.GetListAsync(s => s.GymId == gymId);
+            return sections.Select(s => new SelectListItem
+            {
+                Value = s.Id.ToString(),
+                Text = s.Name,
+                Selected = selectedSectionId.HasValue && s.Id == selectedSectionId.Value
+            }).ToList();
         }
 
         [HttpGet]
         public async Task<IActionResult> Index()
         {
-            var packages = await _packageRepository.GetListAsync(includes: [p => p.Section]);
+            var gym = await GetCurrentGymAsync();
+            if (gym == null)
+            {
+                TempData["Error"] = "No gym is assigned to your account.";
+                return View(new List<PackageVM>());
+            }
+
+            var packages = await _packageRepository.GetListAsync(
+                p => p.Section.GymId == gym.Id,
+                includes: [p => p.Section]);
 
             var packageVM = packages.Select(p => new PackageVM
             {
@@ -49,21 +78,39 @@ namespace GymHub.Areas.GymAdmin.Controllers
         [HttpGet]
         public async Task<IActionResult> Create()
         {
-            await LoadSections();
-            return View();
+            var gym = await GetCurrentGymAsync();
+            if (gym == null)
+            {
+                TempData["Error"] = "No gym is assigned to your account.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var packageVM = new PackageVM
+            {
+                Sections = await GetSectionsAsync(gym.Id)
+            };
+
+            return View(packageVM);
         }
 
         [HttpPost]
         public async Task<IActionResult> Create(PackageVM packageVM)
         {
-            if (packageVM.SectionId <= 0 || !await _sectionRepository.AnyAsync(s => s.Id == packageVM.SectionId))
+            var gym = await GetCurrentGymAsync();
+            if (gym == null)
+            {
+                TempData["Error"] = "No gym is assigned to your account.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            if (packageVM.SectionId <= 0 || !await _sectionRepository.AnyAsync(s => s.Id == packageVM.SectionId && s.GymId == gym.Id))
             {
                 ModelState.AddModelError("SectionId", "Please select an existing Section.");
             }
 
             if (!ModelState.IsValid)
             {
-                await LoadSections(packageVM.SectionId);
+                packageVM.Sections = await GetSectionsAsync(gym.Id, packageVM.SectionId);
                 return View(packageVM);
             }
 
@@ -88,9 +135,19 @@ namespace GymHub.Areas.GymAdmin.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Edit(int id)
+        public async Task<IActionResult> Update(int id)
         {
-            var package = await _packageRepository.GetOneAsync(p => p.Id == id);
+            var gym = await GetCurrentGymAsync();
+            if (gym == null)
+            {
+                TempData["Error"] = "No gym is assigned to your account.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var package = await _packageRepository.GetOneAsync(
+                p => p.Id == id && p.Section.GymId == gym.Id,
+                includes: [p => p.Section]);
+
             if (package == null)
             {
                 TempData["Error"] = "Package Not Found";
@@ -108,28 +165,38 @@ namespace GymHub.Areas.GymAdmin.Controllers
                 Massage = package.Massage,
                 Spa = package.Spa,
                 Duration = package.Duration,
-                SectionId = package.SectionId
+                SectionId = package.SectionId,
+                Sections = await GetSectionsAsync(gym.Id, package.SectionId)
             };
 
-            await LoadSections(package.SectionId);
             return View(packageVM);
         }
 
         [HttpPost]
-        public async Task<IActionResult> Edit(PackageVM packageVM)
+        public async Task<IActionResult> Update(PackageVM packageVM)
         {
-            if (packageVM.SectionId <= 0 || !await _sectionRepository.AnyAsync(s => s.Id == packageVM.SectionId))
+            var gym = await GetCurrentGymAsync();
+            if (gym == null)
+            {
+                TempData["Error"] = "No gym is assigned to your account.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            if (packageVM.SectionId <= 0 || !await _sectionRepository.AnyAsync(s => s.Id == packageVM.SectionId && s.GymId == gym.Id))
             {
                 ModelState.AddModelError("SectionId", "Please select an existing Section.");
             }
 
             if (!ModelState.IsValid)
             {
-                await LoadSections(packageVM.SectionId);
+                packageVM.Sections = await GetSectionsAsync(gym.Id, packageVM.SectionId);
                 return View(packageVM);
             }
 
-            var package = await _packageRepository.GetOneAsync(p => p.Id == packageVM.Id);
+            var package = await _packageRepository.GetOneAsync(
+                p => p.Id == packageVM.Id && p.Section.GymId == gym.Id,
+                includes: [p => p.Section]);
+
             if (package == null)
             {
                 TempData["Error"] = "Package Not Found";
@@ -156,7 +223,17 @@ namespace GymHub.Areas.GymAdmin.Controllers
         [HttpPost]
         public async Task<IActionResult> Delete(int id)
         {
-            var package = await _packageRepository.GetOneAsync(p => p.Id == id);
+            var gym = await GetCurrentGymAsync();
+            if (gym == null)
+            {
+                TempData["Error"] = "No gym is assigned to your account.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var package = await _packageRepository.GetOneAsync(
+                p => p.Id == id && p.Section.GymId == gym.Id,
+                includes: [p => p.Section]);
+
             if (package == null)
             {
                 TempData["Error"] = "Package Not Found";

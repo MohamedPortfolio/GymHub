@@ -8,28 +8,54 @@ namespace GymHub.Areas.GymAdmin.Controllers
     {
         private readonly IRepository<Coach> _coachRepository;
         private readonly IRepository<Section> _sectionRepository;
-        private readonly IWebHostEnvironment _webHostEnvironment;
+        private readonly IRepository<Gym> _gymRepository;
+        private readonly UserManager<ApplicationUser> _userManager;
 
         public CoachController(
             IRepository<Coach> coachRepository,
             IRepository<Section> sectionRepository,
-            IWebHostEnvironment webHostEnvironment)
+            IRepository<Gym> gymRepository,
+            UserManager<ApplicationUser> userManager)
         {
             _coachRepository = coachRepository;
             _sectionRepository = sectionRepository;
-            _webHostEnvironment = webHostEnvironment;
+            _gymRepository = gymRepository;
+            _userManager = userManager;
         }
 
-        private async Task LoadSections(int? selectedSectionId = null)
+        private async Task<Gym?> GetCurrentGymAsync()
         {
-            var sections = await _sectionRepository.GetListAsync();
-            ViewBag.Sections = new SelectList(sections, "Id", "Name", selectedSectionId);
+            var userId = _userManager.GetUserId(User);
+            if (string.IsNullOrEmpty(userId))
+                return null;
+
+            return await _gymRepository.GetOneAsync(g => g.AdminUserId == userId);
+        }
+
+        private async Task<List<SelectListItem>> GetSectionsAsync(int gymId, int? selectedSectionId = null)
+        {
+            var sections = await _sectionRepository.GetListAsync(s => s.GymId == gymId);
+            return sections.Select(s => new SelectListItem
+            {
+                Value = s.Id.ToString(),
+                Text = s.Name,
+                Selected = selectedSectionId.HasValue && s.Id == selectedSectionId.Value
+            }).ToList();
         }
 
         [HttpGet]
         public async Task<IActionResult> Index()
         {
-            var coaches = await _coachRepository.GetListAsync(includes: [c => c.Section]);
+            var gym = await GetCurrentGymAsync();
+            if (gym == null)
+            {
+                TempData["Error"] = "No gym is assigned to your account.";
+                return View(new List<CoachVM>());
+            }
+
+            var coaches = await _coachRepository.GetListAsync(
+                c => c.Section.GymId == gym.Id,
+                includes: [c => c.Section]);
 
             var coachVM = coaches.Select(c => new CoachVM
             {
@@ -50,21 +76,39 @@ namespace GymHub.Areas.GymAdmin.Controllers
         [HttpGet]
         public async Task<IActionResult> Create()
         {
-            await LoadSections();
-            return View();
+            var gym = await GetCurrentGymAsync();
+            if (gym == null)
+            {
+                TempData["Error"] = "No gym is assigned to your account.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var coachVM = new CoachVM
+            {
+                Sections = await GetSectionsAsync(gym.Id)
+            };
+
+            return View(coachVM);
         }
 
         [HttpPost]
         public async Task<IActionResult> Create(CoachVM coachVM)
         {
-            if (coachVM.SectionId <= 0 || !await _sectionRepository.AnyAsync(s => s.Id == coachVM.SectionId))
+            var gym = await GetCurrentGymAsync();
+            if (gym == null)
+            {
+                TempData["Error"] = "No gym is assigned to your account.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            if (coachVM.SectionId <= 0 || !await _sectionRepository.AnyAsync(s => s.Id == coachVM.SectionId && s.GymId == gym.Id))
             {
                 ModelState.AddModelError("SectionId", "Please select an existing Section.");
             }
 
             if (!ModelState.IsValid)
             {
-                await LoadSections(coachVM.SectionId);
+                coachVM.Sections = await GetSectionsAsync(gym.Id, coachVM.SectionId);
                 return View(coachVM);
             }
 
@@ -72,7 +116,7 @@ namespace GymHub.Areas.GymAdmin.Controllers
 
             if (coachVM.ImageFile != null && coachVM.ImageFile.Length > 0)
             {
-                var uploadsFolder = Path.Combine(_webHostEnvironment.WebRootPath, "images", "coaches");
+                var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "GymAdmin", "Images", "Coach");
                 Directory.CreateDirectory(uploadsFolder);
 
                 imageName = $"{Guid.NewGuid()}{Path.GetExtension(coachVM.ImageFile.FileName)}";
@@ -101,9 +145,19 @@ namespace GymHub.Areas.GymAdmin.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Edit(int id)
+        public async Task<IActionResult> Update(int id)
         {
-            var coach = await _coachRepository.GetOneAsync(c => c.Id == id);
+            var gym = await GetCurrentGymAsync();
+            if (gym == null)
+            {
+                TempData["Error"] = "No gym is assigned to your account.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var coach = await _coachRepository.GetOneAsync(
+                c => c.Id == id && c.Section.GymId == gym.Id,
+                includes: [c => c.Section]);
+
             if (coach == null)
             {
                 TempData["Error"] = "Coach Not Found";
@@ -119,28 +173,38 @@ namespace GymHub.Areas.GymAdmin.Controllers
                 Price = coach.Price,
                 MainImage = coach.MainImage,
                 Status = coach.Status,
-                SectionId = coach.SectionId
+                SectionId = coach.SectionId,
+                Sections = await GetSectionsAsync(gym.Id, coach.SectionId)
             };
 
-            await LoadSections(coach.SectionId);
             return View(coachVM);
         }
 
         [HttpPost]
-        public async Task<IActionResult> Edit(CoachVM coachVM)
+        public async Task<IActionResult> Update(CoachVM coachVM)
         {
-            if (coachVM.SectionId <= 0 || !await _sectionRepository.AnyAsync(s => s.Id == coachVM.SectionId))
+            var gym = await GetCurrentGymAsync();
+            if (gym == null)
+            {
+                TempData["Error"] = "No gym is assigned to your account.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            if (coachVM.SectionId <= 0 || !await _sectionRepository.AnyAsync(s => s.Id == coachVM.SectionId && s.GymId == gym.Id))
             {
                 ModelState.AddModelError("SectionId", "Please select an existing Section.");
             }
 
             if (!ModelState.IsValid)
             {
-                await LoadSections(coachVM.SectionId);
+                coachVM.Sections = await GetSectionsAsync(gym.Id, coachVM.SectionId);
                 return View(coachVM);
             }
 
-            var coach = await _coachRepository.GetOneAsync(c => c.Id == coachVM.Id);
+            var coach = await _coachRepository.GetOneAsync(
+                c => c.Id == coachVM.Id && c.Section.GymId == gym.Id,
+                includes: [c => c.Section]);
+
             if (coach == null)
             {
                 TempData["Error"] = "Coach Not Found";
@@ -159,7 +223,7 @@ namespace GymHub.Areas.GymAdmin.Controllers
 
             if (coachVM.ImageFile != null && coachVM.ImageFile.Length > 0)
             {
-                var uploadsFolder = Path.Combine(_webHostEnvironment.WebRootPath, "images", "coaches");
+                var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "GymAdmin", "Images", "Coach");
                 Directory.CreateDirectory(uploadsFolder);
 
                 newImageName = $"{Guid.NewGuid()}{Path.GetExtension(coachVM.ImageFile.FileName)}";
@@ -174,9 +238,9 @@ namespace GymHub.Areas.GymAdmin.Controllers
             _coachRepository.Update(coach);
             await _coachRepository.CommitAsync();
 
-            if (newImageName != null && !string.IsNullOrEmpty(oldImageName) && oldImageName != "Default.png")
+            if (newImageName != null && !string.IsNullOrEmpty(oldImageName) && !oldImageName.Equals("Default.png", StringComparison.OrdinalIgnoreCase))
             {
-                var oldImagePath = Path.Combine(_webHostEnvironment.WebRootPath, "images", "coaches", Path.GetFileName(oldImageName));
+                var oldImagePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "GymAdmin", "Images", "Coach", Path.GetFileName(oldImageName));
                 if (System.IO.File.Exists(oldImagePath))
                 {
                     System.IO.File.Delete(oldImagePath);
@@ -190,7 +254,17 @@ namespace GymHub.Areas.GymAdmin.Controllers
         [HttpPost]
         public async Task<IActionResult> Delete(int id)
         {
-            var coach = await _coachRepository.GetOneAsync(c => c.Id == id);
+            var gym = await GetCurrentGymAsync();
+            if (gym == null)
+            {
+                TempData["Error"] = "No gym is assigned to your account.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var coach = await _coachRepository.GetOneAsync(
+                c => c.Id == id && c.Section.GymId == gym.Id,
+                includes: [c => c.Section]);
+
             if (coach == null)
             {
                 TempData["Error"] = "Coach Not Found";
@@ -210,9 +284,9 @@ namespace GymHub.Areas.GymAdmin.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            if (!string.IsNullOrEmpty(imageName) && imageName != "Default.png")
+            if (!string.IsNullOrEmpty(imageName) && !imageName.Equals("Default.png", StringComparison.OrdinalIgnoreCase))
             {
-                var imagePath = Path.Combine(_webHostEnvironment.WebRootPath, "images", "coaches", Path.GetFileName(imageName));
+                var imagePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "GymAdmin", "Images", "Coach", Path.GetFileName(imageName));
                 if (System.IO.File.Exists(imagePath))
                 {
                     System.IO.File.Delete(imagePath);
