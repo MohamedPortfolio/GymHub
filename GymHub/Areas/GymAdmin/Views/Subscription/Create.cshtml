@@ -1,0 +1,96 @@
+﻿@model Subscription
+
+@{
+    ViewData["Title"] = "Create Subscription";
+}
+
+<div class="card bg-dark text-light border-secondary">
+    <div class="card-body">
+        <h4 class="mb-4">Create Subscription</h4>
+
+        <form asp-action="Create" method="post">
+
+            <div asp-validation-summary="ModelOnly"
+                 class="text-danger mb-3"></div>
+
+            <div class="mb-3">
+                <label asp-for="CustomerId" class="form-label">Customer</label>
+
+                <select asp-for="CustomerId"
+                        asp-items="ViewBag.Customers"
+                        class="form-select">
+                    <option value="">Select Customer</option>
+                </select>
+
+                <span asp-validation-for="CustomerId"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="PackageId" class="form-label">Package</label>
+
+                <select asp-for="PackageId"
+                        asp-items="ViewBag.Packages"
+                        class="form-select">
+                    <option value="">Select Package</option>
+                </select>
+
+                <span asp-validation-for="PackageId"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="OrderId" class="form-label">Order (Optional)</label>
+
+                <select asp-for="OrderId"
+                        asp-items="ViewBag.Orders"
+                        class="form-select">
+                    <option value="">No Order</option>
+                </select>
+
+                <span asp-validation-for="OrderId"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Price" class="form-label"></label>
+                <input asp-for="Price" class="form-control" />
+                <span asp-validation-for="Price"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="StartDate" class="form-label"></label>
+                <input asp-for="StartDate" type="datetime-local"
+                       class="form-control" />
+                <span asp-validation-for="StartDate"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="EndDate" class="form-label"></label>
+                <input asp-for="EndDate" type="datetime-local"
+                       class="form-control" />
+                <span asp-validation-for="EndDate"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="form-check mb-3">
+                <input asp-for="Status" class="form-check-input" />
+                <label asp-for="Status" class="form-check-label">Active</label>
+            </div>
+
+            <button type="submit" class="btn btn-danger">
+                Create
+            </button>
+
+            <a asp-action="Index" class="btn btn-secondary">
+                Cancel
+            </a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

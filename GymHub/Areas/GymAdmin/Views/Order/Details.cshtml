@@ -1,0 +1,97 @@
+﻿@model Order
+
+@{
+    ViewData["Title"] = "Order Details";
+}
+
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Order Details #@Model.Id</h2>
+
+        <a asp-action="Index" class="btn btn-secondary">
+            Back to Orders
+        </a>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-header">
+            <h5>Order Information</h5>
+        </div>
+
+        <div class="card-body">
+            <p>
+                <strong>Customer:</strong>
+                @Model.Customer?.FName @Model.Customer?.LName
+            </p>
+
+            <p>
+                <strong>Order Date:</strong>
+                @Model.OrderDate.ToString("dd/MM/yyyy hh:mm tt")
+            </p>
+
+            <p>
+                <strong>Total Price:</strong>
+                @Model.TotalPrice.ToString("N2")
+            </p>
+
+            <p>
+                <strong>Payment Method:</strong>
+                @Model.PaymentMethod
+            </p>
+
+            <p>
+                <strong>Status:</strong>
+                @(Model.Status ? "Completed" : "Pending")
+            </p>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header">
+            <h5>Order Products</h5>
+        </div>
+
+        <div class="card-body table-responsive">
+            <table class="table table-bordered">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Quantity</th>
+                        <th>Unit Price</th>
+                        <th>Size</th>
+                        <th>Color</th>
+                        <th>Subtotal</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @if (Model.OrderProducts == null ||
+                         !Model.OrderProducts.Any())
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center">
+                                No products in this order.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var item in Model.OrderProducts)
+                        {
+                            <tr>
+                                <td>@item.Product?.Name</td>
+                                <td>@item.Quantity</td>
+                                <td>@item.UnitPrice.ToString("N2")</td>
+                                <td>@(item.Size ?? "-")</td>
+                                <td>@(item.Color ?? "-")</td>
+                                <td>
+                                    @((item.Quantity * item.UnitPrice).ToString("N2"))
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
