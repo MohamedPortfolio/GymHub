@@ -1,0 +1,78 @@
+﻿@model Order
+
+@{
+    ViewData["Title"] = "Edit Order";
+}
+
+<div class="container">
+    <h2 class="mb-4">Edit Order #@Model.Id</h2>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+
+                <input type="hidden" asp-for="Id" />
+
+                <div asp-validation-summary="ModelOnly"
+                     class="text-danger mb-3"></div>
+
+                <div class="mb-3">
+                    <label asp-for="CustomerId" class="form-label">
+                        Customer
+                    </label>
+
+                    <select asp-for="CustomerId"
+                            asp-items="ViewBag.Customers"
+                            class="form-select"></select>
+
+                    <span asp-validation-for="CustomerId"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="TotalPrice" class="form-label">
+                        Total Price
+                    </label>
+
+                    <input asp-for="TotalPrice"
+                           type="number"
+                           step="0.01"
+                           min="0"
+                           class="form-control" />
+
+                    <span asp-validation-for="TotalPrice"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="PaymentMethod" class="form-label">
+                        Payment Method
+                    </label>
+
+                    <select asp-for="PaymentMethod"
+                            asp-items="ViewBag.PaymentMethods"
+                            class="form-select"></select>
+                </div>
+
+                <div class="form-check mb-3">
+                    <input asp-for="Status" class="form-check-input" />
+                    <label asp-for="Status" class="form-check-label">
+                        Completed
+                    </label>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    Save Changes
+                </button>
+
+                <a asp-action="Index" class="btn btn-secondary">
+                    Cancel
+                </a>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,114 @@
+﻿@model IEnumerable<Product>
+
+@{
+    ViewData["Title"] = "Products";
+}
+
+<div class="container mt-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Products</h2>
+
+        <a asp-area="GymAdmin"
+           asp-controller="Product"
+           asp-action="Create"
+           class="btn btn-primary">
+            Add New Product
+        </a>
+    </div>
+
+    @if (Model != null && Model.Any())
+    {
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle">
+
+                <thead class="table-dark">
+                    <tr>
+                        <th>Image</th>
+                        <th>Name</th>
+                        <th>Price</th>
+                        <th>Stock</th>
+                        <th>Category</th>
+                        <th>Brand</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var product in Model)
+                    {
+                        <tr>
+                            <td>
+                                <img src="~/images/products/@product.MainImage"
+                                     alt="@product.Name"
+                                     width="70"
+                                     height="70"
+                                     style="object-fit: cover;" />
+                            </td>
+
+                            <td>@product.Name</td>
+
+                            <td>@product.Price.ToString("N2")</td>
+
+                            <td>@product.Stock</td>
+
+                            <td>@product.Category?.Title</td>
+
+                            <td>@product.Brand?.Name</td>
+
+                            <td>
+                                @if (product.Status)
+                                {
+                                    <span class="badge bg-success">Active</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Inactive</span>
+                                }
+                            </td>
+
+                            <td>
+                                <div class="d-flex gap-2">
+
+                                    <a asp-area="GymAdmin"
+                                       asp-controller="Product"
+                                       asp-action="Details"
+                                       asp-route-id="@product.Id"
+                                       class="btn btn-info btn-sm">
+                                        Details
+                                    </a>
+
+                                    <a asp-area="GymAdmin"
+                                       asp-controller="Product"
+                                       asp-action="Edit"
+                                       asp-route-id="@product.Id"
+                                       class="btn btn-warning btn-sm">
+                                        Edit
+                                    </a>
+
+                                    <a asp-area="GymAdmin"
+                                       asp-controller="Product"
+                                       asp-action="Delete"
+                                       asp-route-id="@product.Id"
+                                       class="btn btn-danger btn-sm">
+                                        Delete
+                                    </a>
+
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-info">
+            No products found.
+        </div>
+    }
+
+</div>
