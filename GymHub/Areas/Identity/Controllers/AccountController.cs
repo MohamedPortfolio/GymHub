@@ -200,7 +200,18 @@ namespace GymHub.Areas.Identity
                 return View(loginVM);
             }
             TempData["Successful"] = "Logged in successfully";
-            return RedirectToAction("Index", "Home", new { area = "Customer" });
+
+            if (await _userManager.IsInRoleAsync(user, CD.SUPER_ADMIN))
+            {
+                return RedirectToAction("Index", "Home", new { area = CD.SUPERADMIN_AREA });
+            }
+
+            if (await _userManager.IsInRoleAsync(user, CD.GYM_ADMIN))
+            {
+                return RedirectToAction("Index", "Home", new { area = CD.GYMADMIN_AREA });
+            }
+            return RedirectToAction("Index", "Home", new { area = CD.CUSTOMER_AREA });
+
         }
 
         [Authorize]
@@ -283,7 +294,6 @@ namespace GymHub.Areas.Identity
             TempData["Successful"] = "OTP verified successfully";
             return RedirectToAction(nameof(ResetPassword), new { userId = user.Id, token });
         }
-
 
         [HttpGet]
         public IActionResult ResetPassword(string userId, string token)

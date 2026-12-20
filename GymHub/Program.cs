@@ -1,4 +1,3 @@
-
 using GymHub.Data;
 using GymHub.Repositories;
 using GymHub.Utilities.DbSeeding;
@@ -61,13 +60,12 @@ namespace GymHub
             .AddEntityFrameworkStores<ApplicationDbContext>()
             .AddDefaultTokenProviders();
 
-            /*
             builder.Services.ConfigureApplicationCookie(options =>
             {
-                options.LoginPath = "Identity/Account/Login";
+                options.LoginPath = "/Identity/Account/Login";
+                options.LogoutPath = "/Identity/Account/Logout";
                 options.AccessDeniedPath = "/Identity/Account/AccessDenied";
             });
-            */
 
             var app = builder.Build();
 
@@ -108,7 +106,7 @@ namespace GymHub
             // Default Route
             app.MapControllerRoute(
                 name: "default",
-                pattern: "{area=SuperAdmin}/{controller=Home}/{action=Index}/{id?}")
+                pattern: "{area=Identity}/{controller=Account}/{action=Login}/{id?}")
                 .WithStaticAssets();
 
             app.Run();
