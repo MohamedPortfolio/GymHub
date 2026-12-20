@@ -23,6 +23,7 @@ namespace GymHub.Areas.GymAdmin.Controllers
             _userManager = userManager;
         }
 
+        //الميثورد اللي بتجيب الجيم للجيم ادمن 
         private async Task<Gym?> GetCurrentGymAsync()
         {
             var userId = _userManager.GetUserId(User);
@@ -32,6 +33,7 @@ namespace GymHub.Areas.GymAdmin.Controllers
             return await _gymRepository.GetOneAsync(g => g.AdminUserId == userId);
         }
 
+        //الميثورد اللي بتجيب السيكشن للجيم ادمن 
         private async Task<List<SelectListItem>> GetSectionsAsync(int gymId, int? selectedSectionId = null)
         {
             var sections = await _sectionRepository.GetListAsync(s => s.GymId == gymId);

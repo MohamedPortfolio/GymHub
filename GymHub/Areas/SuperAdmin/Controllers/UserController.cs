@@ -7,19 +7,22 @@ namespace GymHub.Areas.SuperAdmin.Controllers
     {
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly RoleManager<IdentityRole> _roleManager;
-        public UserController(UserManager<ApplicationUser> userManager, RoleManager<IdentityRole> roleManager)
+        private readonly IRepository<Gym> _gymRepository;
+        public UserController(UserManager<ApplicationUser> userManager, RoleManager<IdentityRole> roleManager, IRepository<Gym> gymRepositpry)
         {
             _userManager = userManager;
             _roleManager = roleManager;
+            _gymRepository = gymRepositpry;
         }
 
         [HttpGet]
         public async Task<IActionResult> Index(string? role = null)
         {
+            var gyms = await _gymRepository.GetListAsync();
             var users = string.IsNullOrEmpty(role)
                 ? await _userManager.Users.ToListAsync()
                 : (await _userManager.GetUsersInRoleAsync(role)).ToList();
-
+            
             var usersVM = new List<AppUserVM>();
             foreach (var user in users)
             {
@@ -31,7 +34,8 @@ namespace GymHub.Areas.SuperAdmin.Controllers
                     Email = user.Email ?? string.Empty,
                     PhoneNumber = user.PhoneNumber,
                     IsLocked = user.LockoutEnd != null && user.LockoutEnd > DateTimeOffset.UtcNow,
-                    Roles = (await _userManager.GetRolesAsync(user)).ToList()
+                    Roles = (await _userManager.GetRolesAsync(user)).ToList(),
+                    GymName = gyms.FirstOrDefault(g => g.AdminUserId == user.Id)?.Name
                 });
             }
 

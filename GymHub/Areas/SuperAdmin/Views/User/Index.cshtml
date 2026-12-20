@@ -51,6 +51,7 @@
                     <th>Email</th>
                     <th>Phone</th>
                     <th>Roles</th>
+                    <th>GymName</th>
                     <th>Status</th>
                     <th class="text-end">Actions</th>
                 </tr>
@@ -87,6 +88,14 @@
                                 else
                                 {
                                     <span class="text-secondary small">No Role</span>
+                                }
+                            </td>
+                            <td>
+                                @if (!string.IsNullOrEmpty(user.GymName))
+                                {
+                                    <span class="badge bg-secondary bg-opacity-25 text-light border border-secondary border-opacity-50 small ms-1">
+                                        <i class="bi bi-building me-1"></i>@user.GymName
+                                    </span>
                                 }
                             </td>
                             <td>

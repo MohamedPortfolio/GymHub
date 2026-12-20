@@ -2,7 +2,22 @@
 @{
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
 }
+@inject UserManager<ApplicationUser> UserManager
+@inject IRepository<Gym> GymRepository
 
+@{
+    string? gymName = null;
+
+    if (User.IsInRole(CD.GYM_ADMIN))
+    {
+        var userId = UserManager.GetUserId(User);
+        if (!string.IsNullOrEmpty(userId))
+        {
+            var gym = await GymRepository.GetOneAsync(g => g.AdminUserId == userId);
+            gymName = gym?.Name;
+        }
+    }
+}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -26,7 +41,7 @@
                     Gym<span style="color: #e50914;">Hub</span>
                 </a>
                 <span class="badge bg-danger bg-opacity-25 text-danger border border-danger border-opacity-25 small">
-                    @(User.IsInRole(CD.SUPER_ADMIN) ? "SuperAdmin" : "GymAdmin")
+                    @(User.IsInRole(CD.SUPER_ADMIN) ? "SuperAdmin" : (gymName ?? "GymAdmin"))
                 </span>
             </div>
 

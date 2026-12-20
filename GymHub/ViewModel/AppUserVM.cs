@@ -20,5 +20,6 @@
         public bool IsLocked { get; set; }
         public List<string> Roles { get; set; } = new();
         public List<string> AvailableRoles { get; set; } = new();
+        public string? GymName { get; set; }
     }
 }
