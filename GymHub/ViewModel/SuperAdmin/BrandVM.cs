@@ -1,4 +1,4 @@
-﻿namespace GymHub.ViewModel
+﻿namespace GymHub.ViewModel.SuperAdmin
 {
     public class BrandVM
     {

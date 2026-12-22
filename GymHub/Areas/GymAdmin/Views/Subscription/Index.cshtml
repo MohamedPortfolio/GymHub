@@ -1,88 +1,115 @@
-﻿@model IEnumerable<Subscription>
+﻿@model IEnumerable<GymHub.ViewModel.GymAdmin.SubscriptionVM>
 
 @{
     ViewData["Title"] = "Subscriptions";
+    Layout = "_LayoutAdmin";
 }
 
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h3>Subscriptions</h3>
-
-    <a asp-action="Create" class="btn btn-danger">
-        <i class="bi bi-plus-lg"></i> Add Subscription
-    </a>
+    <div>
+        <h4 class="fw-bold text-light mb-1">Subscriptions</h4>
+        <p class="text-secondary small mb-0">View and manage customer subscriptions for your gym.</p>
+    </div>
 </div>
 
-@if (Model.Any())
-{
+<div class="card gymhub-admin-card p-3 p-lg-4">
     <div class="table-responsive">
-        <table class="table table-dark table-hover align-middle">
+        <table class="table table-dark table-hover align-middle mb-0" style="background-color: transparent;">
             <thead>
-                <tr>
+                <tr class="text-secondary small border-bottom border-secondary border-opacity-25">
                     <th>Customer</th>
                     <th>Package</th>
                     <th>Price</th>
                     <th>Start Date</th>
                     <th>End Date</th>
                     <th>Status</th>
-                    <th>Actions</th>
+                    <th class="text-end" style="width: 140px;">Actions</th>
                 </tr>
             </thead>
-
             <tbody>
-                @foreach (var item in Model)
+                @if (Model != null && Model.Any())
+                {
+                    foreach (var item in Model)
+                    {
+                        <tr class="border-bottom border-secondary border-opacity-10">
+                            <td class="fw-semibold text-light">@item.CustomerName</td>
+                            <td class="text-secondary">@item.PackageTitle</td>
+                            <td class="text-light">@item.Price.ToString("N2")</td>
+                            <td class="text-secondary">@item.StartDate.ToString("yyyy-MM-dd")</td>
+                            <td class="text-secondary">@item.EndDate.ToString("yyyy-MM-dd")</td>
+                            <td>
+                                @if (item.Status)
+                                {
+                                    <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-25">Active</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary bg-opacity-25 text-secondary border border-secondary border-opacity-25">Inactive</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <div class="d-inline-flex gap-1">
+                                    <form asp-area="GymAdmin"
+                                          asp-controller="Subscription"
+                                          asp-action="ToggleStatus"
+                                          asp-route-id="@item.Id"
+                                          method="post"
+                                          class="d-inline">
+                                        <button type="submit"
+                                                class="btn btn-sm @(item.Status ? "btn-outline-warning" : "btn-outline-success")"
+                                                title="@(item.Status ? "Deactivate" : "Activate")">
+                                            <i class="bi @(item.Status ? "bi-pause-fill" : "bi-play-fill")"></i>
+                                        </button>
+                                    </form>
+
+                                    <form asp-area="GymAdmin"
+                                          asp-controller="Subscription"
+                                          asp-action="Delete"
+                                          asp-route-id="@item.Id"
+                                          method="post"
+                                          class="d-inline delete-form">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                                            <i class="bi bi-trash-fill"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
                 {
                     <tr>
-                        <td>
-                            @item.Customer?.FName @item.Customer?.LName
-                        </td>
-
-                        <td>@item.Package?.Title</td>
-
-                        <td>@item.Price.ToString("N2")</td>
-
-                        <td>@item.StartDate.ToString("yyyy-MM-dd")</td>
-
-                        <td>@item.EndDate.ToString("yyyy-MM-dd")</td>
-
-                        <td>
-                            @if (item.Status)
-                            {
-                                <span class="badge bg-success">Active</span>
-                            }
-                            else
-                            {
-                                <span class="badge bg-secondary">Inactive</span>
-                            }
-                        </td>
-
-                        <td>
-                            <a asp-action="Details"
-                               asp-route-id="@item.Id"
-                               class="btn btn-sm btn-info">
-                                Details
-                            </a>
-
-                            <a asp-action="Edit"
-                               asp-route-id="@item.Id"
-                               class="btn btn-sm btn-warning">
-                                Edit
-                            </a>
-
-                            <a asp-action="Delete"
-                               asp-route-id="@item.Id"
-                               class="btn btn-sm btn-danger">
-                                Delete
-                            </a>
-                        </td>
+                        <td colspan="7" class="text-center text-secondary py-4">No Subscriptions Found</td>
                     </tr>
                 }
             </tbody>
         </table>
     </div>
-}
-else
-{
-    <div class="alert alert-info">
-        No subscriptions found.
-    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        document.querySelectorAll(".delete-form").forEach(form => {
+            form.addEventListener("submit", function (event) {
+                event.preventDefault();
+                Swal.fire({
+                    title: "Are you sure?",
+                    text: "You won't be able to recover this subscription!",
+                    icon: "warning",
+                    showCancelButton: true,
+                    confirmButtonColor: "#e50914",
+                    cancelButtonColor: "#6c757d",
+                    confirmButtonText: "Yes, delete it!",
+                    cancelButtonText: "Cancel",
+                    background: "#14171d",
+                    color: "#f8f9fa",
+                    reverseButtons: true
+                }).then((result) => {
+                    if (result.isConfirmed) form.submit();
+                });
+            });
+        });
+    </script>
 }

@@ -1,4 +1,4 @@
-﻿@model List<AppUserVM>
+﻿@model List<GymHub.ViewModel.SuperAdmin.AppUserVM>
 
 @{
     ViewData["Title"] = "Users Management";
@@ -114,6 +114,8 @@
                             </td>
                             <td class="text-end">
                                 <div class="d-inline-flex gap-1">
+                                    @if (!user.Roles.Contains(CD.GYM_ADMIN) && !user.Roles.Contains(CD.CUSTOMER) && !user.Roles.Contains(CD.SUPER_ADMIN))
+                                    {
                                     <a asp-area="SuperAdmin"
                                        asp-controller="User"
                                        asp-action="Update"
@@ -122,35 +124,39 @@
                                        title="Edit">
                                         <i class="bi bi-pencil-square"></i>
                                     </a>
-
+                                    }
                                     @if (!isSuperAdmin)
                                     {
-                                        <form asp-area="SuperAdmin"
-                                              asp-controller="User"
-                                              asp-action="LockUnLock"
-                                              asp-route-id="@user.Id"
-                                              method="post"
-                                              class="d-inline">
-                                            <button type="submit"
-                                                    class="btn btn-sm @(user.IsLocked ? "btn-outline-success" : "btn-outline-warning")"
-                                                    title="@(user.IsLocked ? "Unlock" : "Lock")">
-                                                <i class="bi @(user.IsLocked ? "bi-unlock-fill" : "bi-lock-fill")"></i>
-                                            </button>
-                                        </form>
+                                    <form asp-area="SuperAdmin"
+                                          asp-controller="User"
+                                          asp-action="LockUnLock"
+                                          asp-route-id="@user.Id"
+                                          method="post"
+                                          class="d-inline">
+                                        <button type="submit"
+                                                class="btn btn-sm @(user.IsLocked ? "btn-outline-success" : "btn-outline-warning")"
+                                                title="@(user.IsLocked ? "Unlock" : "Lock")">
+                                            <i class="bi @(user.IsLocked ? "bi-unlock-fill" : "bi-lock-fill")"></i>
+                                        </button>
+                                    </form>
+                                    <form asp-area="SuperAdmin"
+                                          asp-controller="User"
+                                          asp-action="DeleteUser"
+                                          asp-route-id="@user.Id"
+                                          method="post"
+                                          class="d-inline"
+                                          onsubmit="return confirm('Are you sure you want to delete this user?');">
+                                            @{
+                                                var isRestricted = user.Roles.Contains(CD.GYM_ADMIN) || user.Roles.Contains(CD.CUSTOMER);
+                                            }
 
-                                        <form asp-area="SuperAdmin"
-                                              asp-controller="User"
-                                              asp-action="DeleteUser"
-                                              asp-route-id="@user.Id"
-                                              method="post"
-                                              class="d-inline"
-                                              onsubmit="return confirm('Are you sure you want to delete this user?');">
                                             <button type="submit"
                                                     class="btn btn-sm btn-outline-danger"
-                                                    title="Delete">
+                                                    title="@(isRestricted ? "Managed from its own section" : "Delete")"
+                                                    disabled="@isRestricted">
                                                 <i class="bi bi-trash-fill"></i>
                                             </button>
-                                        </form>
+                                    </form>
                                     }
                                 </div>
                             </td>

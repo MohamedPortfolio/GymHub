@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc.Rendering;
+using GymHub.ViewModel.SuperAdmin;
 
 namespace GymHub.Areas.SuperAdmin.Controllers
 {
@@ -13,16 +13,6 @@ namespace GymHub.Areas.SuperAdmin.Controllers
         {
             _gymRepository = gymRepository;
             _userManager = userManager;
-        }
-
-        private async Task<List<SelectListItem>> GetGymAdminsAsync()
-        {
-            var admins = await _userManager.GetUsersInRoleAsync(CD.GYM_ADMIN);
-            return admins.Select(u => new SelectListItem
-            {
-                Value = u.Id,
-                Text = u.UserName ?? u.Email ?? u.FullName
-            }).ToList();
         }
 
         [HttpGet]
@@ -48,21 +38,66 @@ namespace GymHub.Areas.SuperAdmin.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Create()
+        public IActionResult Create()
         {
-            var vm = new GymVM
-            {
-                Admins = await GetGymAdminsAsync()
-            };
-            return View(vm);
+            return View(new GymVM());
         }
 
         [HttpPost]
         public async Task<IActionResult> Create(GymVM vm)
         {
+            if (string.IsNullOrWhiteSpace(vm.AdminFullName))
+                ModelState.AddModelError(nameof(vm.AdminFullName), "Full name is required.");
+
+            if (string.IsNullOrWhiteSpace(vm.AdminUserName))
+                ModelState.AddModelError(nameof(vm.AdminUserName), "Username is required.");
+
+            if (string.IsNullOrWhiteSpace(vm.AdminPhoneNumber))
+                ModelState.AddModelError(nameof(vm.AdminPhoneNumber), "Phone number is required.");
+
+            if (string.IsNullOrWhiteSpace(vm.AdminPassword))
+                ModelState.AddModelError(nameof(vm.AdminPassword), "Password is required.");
+
             if (!ModelState.IsValid)
+                return View(vm);
+
+            if (await _userManager.FindByEmailAsync(vm.Email) != null)
             {
-                vm.Admins = await GetGymAdminsAsync();
+                ModelState.AddModelError(nameof(vm.Email), "This email is already registered.");
+                return View(vm);
+            }
+
+            if (await _userManager.FindByNameAsync(vm.AdminUserName!) != null)
+            {
+                ModelState.AddModelError(nameof(vm.AdminUserName), "This username is already taken.");
+                return View(vm);
+            }
+
+            var adminUser = new ApplicationUser
+            {
+                FullName = vm.AdminFullName!,
+                UserName = vm.AdminUserName!,
+                Email = vm.Email,
+                PhoneNumber = vm.AdminPhoneNumber,
+                EmailConfirmed = true
+            };
+
+            var createUserResult = await _userManager.CreateAsync(adminUser, vm.AdminPassword!);
+            if (!createUserResult.Succeeded)
+            {
+                foreach (var error in createUserResult.Errors)
+                    ModelState.AddModelError(string.Empty, error.Description);
+
+                return View(vm);
+            }
+
+            var roleResult = await _userManager.AddToRoleAsync(adminUser, CD.GYM_ADMIN);
+            if (!roleResult.Succeeded)
+            {
+                await _userManager.DeleteAsync(adminUser);
+                foreach (var error in roleResult.Errors)
+                    ModelState.AddModelError(string.Empty, error.Description);
+
                 return View(vm);
             }
 
@@ -71,34 +106,55 @@ namespace GymHub.Areas.SuperAdmin.Controllers
                 Name = vm.Name,
                 Email = vm.Email,
                 Description = vm.Description,
-                AdminUserId = string.IsNullOrEmpty(vm.AdminUserId) ? null : vm.AdminUserId
+                AdminUserId = adminUser.Id
             };
 
+            string? savedFileName = null;
             if (vm.ImageFile != null && vm.ImageFile.Length > 0)
             {
                 var imagesFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "Admin", "images", "Gym");
                 Directory.CreateDirectory(imagesFolder);
 
-                var fileName = $"{Guid.NewGuid()}{Path.GetExtension(vm.ImageFile.FileName)}";
-                var filePath = Path.Combine(imagesFolder, fileName);
+                savedFileName = $"{Guid.NewGuid()}{Path.GetExtension(vm.ImageFile.FileName)}";
+                var filePath = Path.Combine(imagesFolder, savedFileName);
 
                 await using var stream = System.IO.File.Create(filePath);
                 await vm.ImageFile.CopyToAsync(stream);
 
-                gym.MainImage = fileName;
+                gym.MainImage = savedFileName;
             }
 
-            await _gymRepository.AddAsync(gym);
-            await _gymRepository.CommitAsync();
+            try
+            {
+                await _gymRepository.AddAsync(gym);
+                await _gymRepository.CommitAsync();
+            }
+            catch
+            {
+                await _userManager.DeleteAsync(adminUser);
 
-            TempData["Successful"] = "Gym Created Successfully";
+                if (!string.IsNullOrEmpty(savedFileName))
+                {
+                    var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "Admin", "images", "Gym", savedFileName);
+                    if (System.IO.File.Exists(filePath))
+                        System.IO.File.Delete(filePath);
+                }
+
+                ModelState.AddModelError(string.Empty, "Failed to create gym. Please try again.");
+                return View(vm);
+            }
+
+            TempData["Successful"] = "Gym and Admin Account Created Successfully";
             return RedirectToAction(nameof(Index));
         }
 
         [HttpGet]
         public async Task<IActionResult> Update(int id)
         {
-            var gym = await _gymRepository.GetOneAsync(g => g.Id == id);
+            var gym = await _gymRepository.Query()
+                .Include(g => g.GymAdmin)
+                .FirstOrDefaultAsync(g => g.Id == id);
+
             if (gym == null)
             {
                 TempData["Error"] = "Gym Not Found";
@@ -113,7 +169,9 @@ namespace GymHub.Areas.SuperAdmin.Controllers
                 Description = gym.Description,
                 MainImage = gym.MainImage,
                 AdminUserId = gym.AdminUserId,
-                Admins = await GetGymAdminsAsync()
+                AdminFullName = gym.GymAdmin?.FullName,
+                AdminUserName = gym.GymAdmin?.UserName,
+                AdminPhoneNumber = gym.GymAdmin?.PhoneNumber
             };
 
             return View(vm);
@@ -122,11 +180,17 @@ namespace GymHub.Areas.SuperAdmin.Controllers
         [HttpPost]
         public async Task<IActionResult> Update(GymVM vm)
         {
+            if (string.IsNullOrWhiteSpace(vm.AdminFullName))
+                ModelState.AddModelError(nameof(vm.AdminFullName), "Full name is required.");
+
+            if (string.IsNullOrWhiteSpace(vm.AdminUserName))
+                ModelState.AddModelError(nameof(vm.AdminUserName), "Username is required.");
+
+            if (string.IsNullOrWhiteSpace(vm.AdminPhoneNumber))
+                ModelState.AddModelError(nameof(vm.AdminPhoneNumber), "Phone number is required.");
+
             if (!ModelState.IsValid)
-            {
-                vm.Admins = await GetGymAdminsAsync();
                 return View(vm);
-            }
 
             var gymInDb = await _gymRepository.GetOneAsync(g => g.Id == vm.Id);
             if (gymInDb == null)
@@ -135,10 +199,50 @@ namespace GymHub.Areas.SuperAdmin.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
+            if (!string.IsNullOrEmpty(gymInDb.AdminUserId))
+            {
+                var adminUser = await _userManager.FindByIdAsync(gymInDb.AdminUserId);
+                if (adminUser != null)
+                {
+                    if (adminUser.Email != vm.Email)
+                    {
+                        var emailOwner = await _userManager.FindByEmailAsync(vm.Email);
+                        if (emailOwner != null && emailOwner.Id != adminUser.Id)
+                        {
+                            ModelState.AddModelError(nameof(vm.Email), "This email is already registered.");
+                            return View(vm);
+                        }
+                        await _userManager.SetEmailAsync(adminUser, vm.Email);
+                    }
+
+                    if (adminUser.UserName != vm.AdminUserName)
+                    {
+                        var nameOwner = await _userManager.FindByNameAsync(vm.AdminUserName!);
+                        if (nameOwner != null && nameOwner.Id != adminUser.Id)
+                        {
+                            ModelState.AddModelError(nameof(vm.AdminUserName), "This username is already taken.");
+                            return View(vm);
+                        }
+                        await _userManager.SetUserNameAsync(adminUser, vm.AdminUserName);
+                    }
+
+                    adminUser.FullName = vm.AdminFullName!;
+                    adminUser.PhoneNumber = vm.AdminPhoneNumber;
+
+                    var updateResult = await _userManager.UpdateAsync(adminUser);
+                    if (!updateResult.Succeeded)
+                    {
+                        foreach (var error in updateResult.Errors)
+                            ModelState.AddModelError(string.Empty, error.Description);
+
+                        return View(vm);
+                    }
+                }
+            }
+
             gymInDb.Name = vm.Name;
             gymInDb.Email = vm.Email;
             gymInDb.Description = vm.Description;
-            gymInDb.AdminUserId = string.IsNullOrEmpty(vm.AdminUserId) ? null : vm.AdminUserId;
 
             if (vm.ImageFile != null && vm.ImageFile.Length > 0)
             {
@@ -151,9 +255,10 @@ namespace GymHub.Areas.SuperAdmin.Controllers
                 await using var stream = System.IO.File.Create(filePath);
                 await vm.ImageFile.CopyToAsync(stream);
 
-                if (!string.IsNullOrEmpty(gymInDb.MainImage))
+                if (!string.IsNullOrEmpty(gymInDb.MainImage) &&
+                    !gymInDb.MainImage.Equals("Default.png", StringComparison.OrdinalIgnoreCase))
                 {
-                    var oldFilePath = Path.Combine(imagesFolder, gymInDb.MainImage);
+                    var oldFilePath = Path.Combine(imagesFolder, Path.GetFileName(gymInDb.MainImage));
                     if (System.IO.File.Exists(oldFilePath))
                     {
                         System.IO.File.Delete(oldFilePath);
@@ -180,21 +285,38 @@ namespace GymHub.Areas.SuperAdmin.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            if (!string.IsNullOrEmpty(gym.MainImage))
+            var imageName = gym.MainImage;
+            var adminUserId = gym.AdminUserId;
+
+            try
             {
-                var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "Admin", "images", "Gym", gym.MainImage);
-                if (System.IO.File.Exists(filePath))
+                _gymRepository.Remove(gym);
+                await _gymRepository.CommitAsync();
+            }
+            catch (DbUpdateException)
+            {
+                TempData["Error"] = "Cannot delete this Gym because it has related records.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            if (!string.IsNullOrEmpty(adminUserId))
+            {
+                var adminUser = await _userManager.FindByIdAsync(adminUserId);
+                if (adminUser != null)
                 {
-                    System.IO.File.Delete(filePath);
+                    await _userManager.DeleteAsync(adminUser);
                 }
             }
 
-            _gymRepository.Remove(gym);
-            await _gymRepository.CommitAsync();
+            if (!string.IsNullOrEmpty(imageName) && !imageName.Equals("Default.png", StringComparison.OrdinalIgnoreCase))
+            {
+                var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "Admin", "images", "Gym", Path.GetFileName(imageName));
+                if (System.IO.File.Exists(filePath))
+                    System.IO.File.Delete(filePath);
+            }
 
             TempData["Successful"] = "Gym Deleted Successfully";
             return RedirectToAction(nameof(Index));
         }
     }
-
 }

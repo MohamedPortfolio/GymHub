@@ -1,6 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc.Rendering;
 
-namespace GymHub.ViewModel
+namespace GymHub.ViewModel.SuperAdmin
 {
     public class GymVM
     {
@@ -19,12 +19,18 @@ namespace GymHub.ViewModel
 
         public string? MainImage { get; set; }
 
+        public IFormFile? ImageFile { get; set; }
+
         public string? AdminUserId { get; set; }
+
+        public string? AdminFullName { get; set; }
 
         public string? AdminUserName { get; set; }
 
-        public IFormFile? ImageFile { get; set; }
+        [Phone]
+        public string? AdminPhoneNumber { get; set; }
 
-        public List<SelectListItem> Admins { get; set; } = new();
+        [DataType(DataType.Password)]
+        public string? AdminPassword { get; set; }
     }
 }

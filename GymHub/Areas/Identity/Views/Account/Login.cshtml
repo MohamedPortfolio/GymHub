@@ -1,4 +1,4 @@
-﻿@model GymHub.ViewModel.LoginVM
+﻿@model GymHub.ViewModel.Identity.LoginVM
 
 @{
     ViewData["Title"] = "Login";
@@ -133,7 +133,6 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
-    <partial name="_NotificationPartial" />
     <script>
         document.getElementById("togglePassword")?.addEventListener("click", function () {
             const passwordInput = document.getElementById("loginPassword");

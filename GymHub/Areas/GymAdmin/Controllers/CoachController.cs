@@ -1,3 +1,4 @@
+using GymHub.ViewModel.GymAdmin;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace GymHub.Areas.GymAdmin.Controllers

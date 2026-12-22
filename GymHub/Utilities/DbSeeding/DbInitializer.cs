@@ -23,7 +23,6 @@ namespace GymHub.Utilities.DbSeeding
         {
             try
             {
-
                 if (_context.Database.GetPendingMigrations().Any())
                 {
                     _context.Database.Migrate();
@@ -35,34 +34,37 @@ namespace GymHub.Utilities.DbSeeding
                     await _roleManager.CreateAsync(new IdentityRole(CD.GYM_ADMIN));
                     await _roleManager.CreateAsync(new IdentityRole(CD.EMPLOYEE));
                     await _roleManager.CreateAsync(new IdentityRole(CD.CUSTOMER));
+                }
 
-                    var result = await _userManager.CreateAsync(new ApplicationUser()
+                var user = await _userManager.FindByEmailAsync("gymhub.eg@gmail.com");
+                if (user == null)
+                {
+                    user = new ApplicationUser()
                     {
                         UserName = "GymHub",
                         Email = "gymhub.eg@gmail.com",
                         FullName = "GymHub",
                         EmailConfirmed = true,
-                    }, "Gym_hub#$123894SwQ");
+                    };
 
+                    var result = await _userManager.CreateAsync(user, "Gym_hub#$123894SwQ");
                     if (!result.Succeeded)
                     {
                         foreach (var error in result.Errors)
                             _logger.LogError(error.Description);
                         return;
                     }
-
-                    var user = await _userManager.FindByNameAsync("GymHub");
-                    await _userManager.AddToRoleAsync(user, CD.SUPER_ADMIN);
-
                 }
 
+                if (!await _userManager.IsInRoleAsync(user, CD.SUPER_ADMIN))
+                {
+                    await _userManager.AddToRoleAsync(user, CD.SUPER_ADMIN);
+                }
             }
-
             catch (Exception ex)
             {
                 _logger.LogError(ex.Message);
             }
-
         }
     }
 }

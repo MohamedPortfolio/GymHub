@@ -1,4 +1,4 @@
-﻿namespace GymHub.ViewModel
+﻿namespace GymHub.ViewModel.Identity
 {
     public class VerifyOtpVM
     {

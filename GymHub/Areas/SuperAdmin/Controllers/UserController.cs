@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using GymHub.ViewModel.SuperAdmin;
 namespace GymHub.Areas.SuperAdmin.Controllers
 {
     [Area(CD.SUPERADMIN_AREA)]
@@ -74,12 +74,15 @@ namespace GymHub.Areas.SuperAdmin.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        //Roles
+        private static readonly string[] AllowedRoles = [/*CD.SUPER_ADMIN,*/ CD.EMPLOYEE];
+
         [HttpGet]
-        public async Task<IActionResult> Create()
+        public IActionResult Create()
         {
             var vm = new AppUserVM
             {
-                AvailableRoles = await _roleManager.Roles.Select(r => r.Name!).ToListAsync()
+                AvailableRoles = AllowedRoles.ToList()
             };
             return View(vm);
         }
@@ -89,9 +92,18 @@ namespace GymHub.Areas.SuperAdmin.Controllers
         {
             if (!ModelState.IsValid)
             {
-                appUserVM.AvailableRoles = await _roleManager.Roles.Select(r => r.Name!).ToListAsync();
+                appUserVM.AvailableRoles = AllowedRoles.ToList();
                 return View(appUserVM);
             }
+
+            var selectedRoles = appUserVM.Roles.Where(r => AllowedRoles.Contains(r)).ToList();
+            if (!selectedRoles.Any())
+            {
+                TempData["Error"] = "Please select a valid role (SuperAdmin or Employee).";
+                appUserVM.AvailableRoles = AllowedRoles.ToList();
+                return View(appUserVM);
+            }
+
             var user = new ApplicationUser()
             {
                 FullName = appUserVM.FullName,
@@ -100,17 +112,17 @@ namespace GymHub.Areas.SuperAdmin.Controllers
                 Email = appUserVM.Email,
                 EmailConfirmed = true,
             };
+
             var result = await _userManager.CreateAsync(user, appUserVM.Password!);
             if (!result.Succeeded)
             {
                 TempData["Error"] = string.Join("<br>", result.Errors.Select(e => e.Description));
-                appUserVM.AvailableRoles = await _roleManager.Roles.Select(r => r.Name!).ToListAsync();
+                appUserVM.AvailableRoles = AllowedRoles.ToList();
                 return View(appUserVM);
             }
-            if (appUserVM.Roles.Any())
-            {
-                await _userManager.AddToRolesAsync(user, appUserVM.Roles);
-            }
+
+            await _userManager.AddToRolesAsync(user, selectedRoles);
+
             TempData["Successful"] = "User Created Successfully";
             return RedirectToAction(nameof(Index));
         }
@@ -125,6 +137,13 @@ namespace GymHub.Areas.SuperAdmin.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
+            var currentRoles = (await _userManager.GetRolesAsync(user)).ToList();
+            if (currentRoles.Contains(CD.GYM_ADMIN) || currentRoles.Contains(CD.CUSTOMER))
+            {
+                TempData["Error"] = "This user must be managed from its own section.";
+                return RedirectToAction(nameof(Index));
+            }
+
             var vm = new AppUserVM
             {
                 Id = user.Id,
@@ -132,8 +151,8 @@ namespace GymHub.Areas.SuperAdmin.Controllers
                 UserName = user.UserName ?? string.Empty,
                 PhoneNumber = user.PhoneNumber,
                 Email = user.Email ?? string.Empty,
-                Roles = (await _userManager.GetRolesAsync(user)).ToList(),
-                AvailableRoles = await _roleManager.Roles.Select(r => r.Name!).ToListAsync()
+                Roles = currentRoles,
+                AvailableRoles = AllowedRoles.ToList()
             };
 
             return View(vm);
@@ -144,7 +163,7 @@ namespace GymHub.Areas.SuperAdmin.Controllers
         {
             if (!ModelState.IsValid || string.IsNullOrEmpty(appUserVM.Id))
             {
-                appUserVM.AvailableRoles = await _roleManager.Roles.Select(r => r.Name!).ToListAsync();
+                appUserVM.AvailableRoles = AllowedRoles.ToList();
                 return View(appUserVM);
             }
 
@@ -153,6 +172,21 @@ namespace GymHub.Areas.SuperAdmin.Controllers
             {
                 TempData["Error"] = "User Not Found";
                 return RedirectToAction(nameof(Index));
+            }
+
+            var currentRoles = await _userManager.GetRolesAsync(user);
+            if (currentRoles.Contains(CD.GYM_ADMIN) || currentRoles.Contains(CD.CUSTOMER))
+            {
+                TempData["Error"] = "This user must be managed from its own section.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var selectedRoles = appUserVM.Roles.Where(r => AllowedRoles.Contains(r)).ToList();
+            if (!selectedRoles.Any())
+            {
+                TempData["Error"] = "Please select a valid role (SuperAdmin or Employee).";
+                appUserVM.AvailableRoles = AllowedRoles.ToList();
+                return View(appUserVM);
             }
 
             user.FullName = appUserVM.FullName;
@@ -164,17 +198,12 @@ namespace GymHub.Areas.SuperAdmin.Controllers
             if (!result.Succeeded)
             {
                 TempData["Error"] = string.Join("<br>", result.Errors.Select(e => e.Description));
-                appUserVM.AvailableRoles = await _roleManager.Roles.Select(r => r.Name!).ToListAsync();
+                appUserVM.AvailableRoles = AllowedRoles.ToList();
                 return View(appUserVM);
             }
 
-            var currentRoles = await _userManager.GetRolesAsync(user);
             await _userManager.RemoveFromRolesAsync(user, currentRoles);
-
-            if (appUserVM.Roles.Any())
-            {
-                await _userManager.AddToRolesAsync(user, appUserVM.Roles);
-            }
+            await _userManager.AddToRolesAsync(user, selectedRoles);
 
             TempData["Successful"] = "User Updated Successfully";
             return RedirectToAction(nameof(Index));

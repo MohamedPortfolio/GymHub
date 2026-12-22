@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -9,18 +9,23 @@
 
   <ItemGroup>
     <Compile Remove="wwwroot - Copy\**" />
+    <Compile Remove="wwwroot\Images\**" />
     <Content Remove="wwwroot - Copy\**" />
+    <Content Remove="wwwroot\Images\**" />
     <EmbeddedResource Remove="wwwroot - Copy\**" />
+    <EmbeddedResource Remove="wwwroot\Images\**" />
     <None Remove="wwwroot - Copy\**" />
+    <None Remove="wwwroot\Images\**" />
   </ItemGroup>
 	
   <ItemGroup>
+    <Folder Include="wwwroot\Admin\Images\Gym\" />
     <Folder Include="wwwroot\Customer\js\" />
     <Folder Include="wwwroot\Admin\js\" />
     <Folder Include="wwwroot\GymAdmin\Images\Coach\" />
+    <Folder Include="wwwroot\GymAdmin\Images\Product\" />
     <Folder Include="wwwroot\GymAdmin\Images\Section\" />
     <Folder Include="wwwroot\Identity\js\" />
-    <Folder Include="wwwroot\Images\" />
   </ItemGroup>
 	
   <ItemGroup>

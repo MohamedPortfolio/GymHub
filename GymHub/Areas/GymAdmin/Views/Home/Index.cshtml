@@ -1,76 +1,143 @@
-﻿@{
+﻿@model GymHub.ViewModel.GymAdmin.GymDashboardVM
+
+@{
     ViewData["Title"] = "GymAdmin Dashboard";
     Layout = "_LayoutAdmin";
 }
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
     <div>
-        <h4 class="fw-bold text-light mb-1">GymAdmin Dashboard</h4>
-        <p class="text-secondary small mb-0">Welcome back! Manage your gym sections, packages, and coaches from here.</p>
+        <h4 class="fw-bold text-light mb-1">
+            @(string.IsNullOrEmpty(Model.GymName) ? "GymAdmin Dashboard" : Model.GymName)
+        </h4>
+        <p class="text-secondary small mb-0">Overview of your gym statistics and quick actions.</p>
     </div>
 
     <div class="d-flex flex-wrap gap-2">
         <a asp-area="GymAdmin" asp-controller="Section" asp-action="Create" class="btn btn-outline-light btn-sm">
-            <i class="bi bi-plus-lg me-1"></i> New Section
+            <i class="bi bi-plus-lg me-1"></i> Section
         </a>
         <a asp-area="GymAdmin" asp-controller="Package" asp-action="Create" class="btn btn-outline-light btn-sm">
-            <i class="bi bi-plus-lg me-1"></i> New Package
+            <i class="bi bi-plus-lg me-1"></i> Package
         </a>
-        <a asp-area="GymAdmin" asp-controller="Coach" asp-action="Create" class="btn btn-danger btn-sm">
-            <i class="bi bi-plus-lg me-1"></i> New Coach
+        <a asp-area="GymAdmin" asp-controller="Coach" asp-action="Create" class="btn btn-outline-light btn-sm">
+            <i class="bi bi-plus-lg me-1"></i> Coach
+        </a>
+        <a asp-area="GymAdmin" asp-controller="Product" asp-action="Create" class="btn gymhub-btn-primary btn-sm">
+            <i class="bi bi-plus-lg me-1"></i> Product
         </a>
     </div>
 </div>
 
-<div class="row g-3">
-    <div class="col-md-4">
-        <div class="card gymhub-admin-card p-4 h-100 d-flex flex-column justify-content-between">
-            <div class="d-flex align-items-center gap-3 mb-3">
-                <div class="rounded-3 bg-danger bg-opacity-10 text-danger p-3">
-                    <i class="bi bi-grid-1x2 fs-4"></i>
-                </div>
-                <div>
-                    <h6 class="text-light fw-bold mb-1">Sections</h6>
-                    <p class="text-secondary small mb-0">Manage gym areas &amp; sections</p>
-                </div>
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-4 col-xl-2">
+        <a asp-area="GymAdmin" asp-controller="Section" asp-action="Index" class="text-decoration-none">
+            <div class="card gymhub-admin-card p-3 h-100">
+                <div class="text-secondary small mb-1"><i class="bi bi-grid-1x2 me-1 text-danger"></i> Sections</div>
+                <div class="fs-3 fw-bold text-light">@Model.TotalSections</div>
             </div>
-            <a asp-area="GymAdmin" asp-controller="Section" asp-action="Index" class="btn btn-outline-danger btn-sm w-100">
-                View Sections <i class="bi bi-arrow-right ms-1"></i>
-            </a>
-        </div>
+        </a>
     </div>
 
-    <div class="col-md-4">
-        <div class="card gymhub-admin-card p-4 h-100 d-flex flex-column justify-content-between">
-            <div class="d-flex align-items-center gap-3 mb-3">
-                <div class="rounded-3 bg-warning bg-opacity-10 text-warning p-3">
-                    <i class="bi bi-box-seam fs-4"></i>
-                </div>
-                <div>
-                    <h6 class="text-light fw-bold mb-1">Packages</h6>
-                    <p class="text-secondary small mb-0">Manage membership plans &amp; pricing</p>
-                </div>
+    <div class="col-6 col-lg-4 col-xl-2">
+        <a asp-area="GymAdmin" asp-controller="Package" asp-action="Index" class="text-decoration-none">
+            <div class="card gymhub-admin-card p-3 h-100">
+                <div class="text-secondary small mb-1"><i class="bi bi-box-seam me-1 text-warning"></i> Packages</div>
+                <div class="fs-3 fw-bold text-light">@Model.TotalPackages</div>
             </div>
-            <a asp-area="GymAdmin" asp-controller="Package" asp-action="Index" class="btn btn-outline-warning btn-sm w-100">
-                View Packages <i class="bi bi-arrow-right ms-1"></i>
-            </a>
-        </div>
+        </a>
     </div>
 
-    <div class="col-md-4">
-        <div class="card gymhub-admin-card p-4 h-100 d-flex flex-column justify-content-between">
-            <div class="d-flex align-items-center gap-3 mb-3">
-                <div class="rounded-3 bg-info bg-opacity-10 text-info p-3">
-                    <i class="bi bi-person-badge fs-4"></i>
-                </div>
-                <div>
-                    <h6 class="text-light fw-bold mb-1">Coaches</h6>
-                    <p class="text-secondary small mb-0">Manage trainers &amp; profiles</p>
-                </div>
+    <div class="col-6 col-lg-4 col-xl-2">
+        <a asp-area="GymAdmin" asp-controller="Coach" asp-action="Index" class="text-decoration-none">
+            <div class="card gymhub-admin-card p-3 h-100">
+                <div class="text-secondary small mb-1"><i class="bi bi-person-badge me-1 text-info"></i> Coaches</div>
+                <div class="fs-3 fw-bold text-light">@Model.TotalCoaches</div>
             </div>
-            <a asp-area="GymAdmin" asp-controller="Coach" asp-action="Index" class="btn btn-outline-info btn-sm w-100">
-                View Coaches <i class="bi bi-arrow-right ms-1"></i>
-            </a>
-        </div>
+        </a>
+    </div>
+
+    <div class="col-6 col-lg-4 col-xl-2">
+        <a asp-area="GymAdmin" asp-controller="Product" asp-action="Index" class="text-decoration-none">
+            <div class="card gymhub-admin-card p-3 h-100">
+                <div class="text-secondary small mb-1"><i class="bi bi-bag me-1 text-primary"></i> Products</div>
+                <div class="fs-3 fw-bold text-light">@Model.TotalProducts</div>
+            </div>
+        </a>
+    </div>
+
+    <div class="col-6 col-lg-4 col-xl-2">
+        <a asp-area="GymAdmin" asp-controller="Order" asp-action="Index" class="text-decoration-none">
+            <div class="card gymhub-admin-card p-3 h-100">
+                <div class="text-secondary small mb-1"><i class="bi bi-receipt me-1 text-light"></i> Orders</div>
+                <div class="fs-3 fw-bold text-light">@Model.TotalOrders</div>
+            </div>
+        </a>
+    </div>
+
+    <div class="col-6 col-lg-4 col-xl-2">
+        <a asp-area="GymAdmin" asp-controller="Subscription" asp-action="Index" class="text-decoration-none">
+            <div class="card gymhub-admin-card p-3 h-100">
+                <div class="text-secondary small mb-1"><i class="bi bi-check2-circle me-1 text-success"></i> Active Subs</div>
+                <div class="fs-3 fw-bold text-light">@Model.ActiveSubscriptions</div>
+            </div>
+        </a>
     </div>
 </div>
+
+<div class="card gymhub-admin-card p-4">
+    <h6 class="text-light fw-bold mb-3">Gym Overview</h6>
+    <div style="height: 300px;">
+        <canvas id="gymStatsChart"></canvas>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const ctx = document.getElementById("gymStatsChart");
+        new Chart(ctx, {
+            type: "bar",
+            data: {
+                labels: ["Sections", "Packages", "Coaches", "Products", "Orders", "Active Subs"],
+                datasets: [{
+                    label: "Total",
+                    data: [
+                                @Model.TotalSections,
+                                @Model.TotalPackages,
+                                @Model.TotalCoaches,
+                                @Model.TotalProducts,
+                                @Model.TotalOrders,
+                        @Model.ActiveSubscriptions
+                    ],
+                    backgroundColor: [
+                        "#e50914",
+                        "#ffc107",
+                        "#0dcaf0",
+                        "#0d6efd",
+                        "#adb5bd",
+                        "#198754"
+                    ],
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    x: {
+                        ticks: { color: "#adb5bd" },
+                        grid: { display: false }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        ticks: { color: "#adb5bd", precision: 0 },
+                        grid: { color: "rgba(255,255,255,0.08)" }
+                    }
+                }
+            }
+        });
+    </script>
+}

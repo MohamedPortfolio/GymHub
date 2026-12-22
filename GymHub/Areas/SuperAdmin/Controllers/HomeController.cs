@@ -1,6 +1,5 @@
-﻿using GymHub.Repositories;
-using Microsoft.AspNetCore.Authorization;
-using static GymHub.ViewModel.DashboardVM;
+﻿using GymHub.ViewModel.SuperAdmin;
+using static GymHub.ViewModel.SuperAdmin.DashboardVM;
 
 namespace GymHub.Areas.SuperAdmin.Controllers
 {
