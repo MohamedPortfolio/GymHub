@@ -1,4 +1,4 @@
-﻿namespace GymHub.ViewModel
+﻿namespace GymHub.ViewModel.Identity
 {
     public class RegisterVM
     {
@@ -31,7 +31,7 @@
 
         [Required]
         [Phone]
-        [MaxLength(20)]
+        [MaxLength(11)]
         public string Phone { get; set; } = string.Empty;
 
         [Required]

@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace GymHub.ViewModel
+namespace GymHub.ViewModel.Identity
 {
     public class LoginVM
     {

@@ -1,7 +1,7 @@
 ﻿using Microsoft.AspNetCore.Http;
 using System.ComponentModel.DataAnnotations;
 
-namespace GymHub.ViewModel
+namespace GymHub.ViewModel.GymAdmin
 {
     public class SectionVM
     {

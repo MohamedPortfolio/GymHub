@@ -1,7 +1,4 @@
-﻿using GymHub.Repositories;
-using GymHub.ViewModel;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
+﻿using GymHub.ViewModel.Identity;
 using Microsoft.AspNetCore.Identity.UI.Services;
 using System.Security.Cryptography;
 namespace GymHub.Areas.Identity

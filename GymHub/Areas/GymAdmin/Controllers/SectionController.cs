@@ -1,3 +1,5 @@
+using GymHub.ViewModel.GymAdmin;
+
 namespace GymHub.Areas.GymAdmin.Controllers
 {
     [Area(CD.GYMADMIN_AREA)]

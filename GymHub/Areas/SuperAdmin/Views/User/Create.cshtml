@@ -1,4 +1,4 @@
-﻿@model AppUserVM
+﻿@model GymHub.ViewModel.SuperAdmin.AppUserVM
 
 @{
     ViewData["Title"] = "Create User";
@@ -46,13 +46,23 @@
 
             <div class="col-md-6">
                 <label asp-for="Password" class="form-label text-light small fw-semibold">Password</label>
-                <input asp-for="Password" class="form-control gymhub-input" placeholder="Enter password" autocomplete="new-password" />
+                <div class="input-group">
+                    <input asp-for="Password" type="password" id="passwordInput" class="form-control gymhub-input" placeholder="Enter password" autocomplete="new-password" />
+                    <button type="button" class="btn btn-outline-secondary toggle-password" data-target="passwordInput" aria-label="Show password">
+                        <i class="bi bi-eye"></i>
+                    </button>
+                </div>
                 <span asp-validation-for="Password" class="text-danger small"></span>
             </div>
 
             <div class="col-md-6">
                 <label asp-for="ConfirmPassword" class="form-label text-light small fw-semibold">Confirm Password</label>
-                <input asp-for="ConfirmPassword" class="form-control gymhub-input" placeholder="Confirm password" autocomplete="new-password" />
+                <div class="input-group">
+                    <input asp-for="ConfirmPassword" type="password" id="confirmPasswordInput" class="form-control gymhub-input" placeholder="Confirm password" autocomplete="new-password" />
+                    <button type="button" class="btn btn-outline-secondary toggle-password" data-target="confirmPasswordInput" aria-label="Show password">
+                        <i class="bi bi-eye"></i>
+                    </button>
+                </div>
                 <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
             </div>
 
@@ -88,4 +98,17 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.querySelectorAll(".toggle-password").forEach(btn => {
+            btn.addEventListener("click", function () {
+                const input = document.getElementById(this.dataset.target);
+                const icon = this.querySelector("i");
+                const isPassword = input.type === "password";
+
+                input.type = isPassword ? "text" : "password";
+                icon.classList.toggle("bi-eye", !isPassword);
+                icon.classList.toggle("bi-eye-slash", isPassword);
+            });
+        });
+    </script>
 }

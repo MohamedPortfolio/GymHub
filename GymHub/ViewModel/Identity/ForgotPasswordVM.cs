@@ -1,6 +1,6 @@
-﻿namespace GymHub.ViewModel
+﻿namespace GymHub.ViewModel.Identity
 {
-    public class ResendEmailConfirmationVM
+    public class ForgotPasswordVM
     {
         [Required]
         public string UserNameOrEmail { get; set; }

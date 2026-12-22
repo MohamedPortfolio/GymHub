@@ -1,4 +1,4 @@
-@model GymHub.ViewModel.BrandVM
+@model GymHub.ViewModel.SuperAdmin.BrandVM
 
 @{
     ViewData["Title"] = "Update Brand";
@@ -46,16 +46,15 @@
                        id="ImageFile"
                        name="ImageFile"
                        accept="image/*"
-                       class="form-control gymhub-input" />
+                       class="form-control gymhub-input mb-2" />
+
+                <img id="imagePreview"
+                     src="~/Admin/Images/Brand/@(string.IsNullOrWhiteSpace(Model.MainImage) ? "Default.png" : Model.MainImage)"
+                     alt="@Model.Name"
+                     class="rounded-3 border border-secondary"
+                     style="width: 100px; height: 100px; object-fit: cover;" />
             </div>
 
-            <div class="col-md-6">
-                <label class="form-label text-light small fw-semibold d-block">Current Image</label>
-                <img src="~/images/@(string.IsNullOrWhiteSpace(Model.MainImage) ? "Default.png" : Model.MainImage)"
-                     alt="@Model.Name"
-                     class="rounded-3"
-                     style="width: 80px; height: 80px; object-fit: cover; border: 1px solid rgba(255,255,255,0.12);" />
-            </div>
 
             <div class="col-12">
                 <div class="form-check">
@@ -80,5 +79,12 @@
 </div>
 
 @section Scripts {
+    <script>
+    document.getElementById("ImageFile")?.addEventListener("change", function (e) {
+        const file = e.target.files[0];
+        if (file) document.getElementById("imagePreview").src = URL.createObjectURL(file);
+    });
+    </script>
     <partial name="_ValidationScriptsPartial" />
+
 }

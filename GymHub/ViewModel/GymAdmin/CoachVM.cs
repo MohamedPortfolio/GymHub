@@ -1,6 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc.Rendering;
 
-namespace GymHub.ViewModel
+namespace GymHub.ViewModel.GymAdmin
 {
     public class CoachVM
     {

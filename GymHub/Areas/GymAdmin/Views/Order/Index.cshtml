@@ -1,77 +1,115 @@
-﻿@model IEnumerable<Order>
+﻿@model IEnumerable<GymHub.ViewModel.GymAdmin.OrderVM>
 
 @{
     ViewData["Title"] = "Orders";
+    Layout = "_LayoutAdmin";
 }
 
-<div class="container-fluid">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2>Orders</h2>
-        <a asp-action="Create" class="btn btn-primary">
-            <i class="bi bi-plus-circle"></i> Create Order
-        </a>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold text-light mb-1">Orders</h4>
+        <p class="text-secondary small mb-0">View and manage customer orders for your gym.</p>
     </div>
+</div>
 
-    <div class="card shadow-sm">
-        <div class="card-body table-responsive">
-            <table class="table table-hover align-middle">
-                <thead>
-                    <tr>
-                        <th>Order ID</th>
-                        <th>Customer</th>
-                        <th>Date</th>
-                        <th>Total Price</th>
-                        <th>Payment</th>
-                        <th>Status</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @if (!Model.Any())
+<div class="card gymhub-admin-card p-3 p-lg-4">
+    <div class="table-responsive">
+        <table class="table table-dark table-hover align-middle mb-0" style="background-color: transparent;">
+            <thead>
+                <tr class="text-secondary small border-bottom border-secondary border-opacity-25">
+                    <th>Order ID</th>
+                    <th>Customer</th>
+                    <th>Date</th>
+                    <th>Total Price</th>
+                    <th>Payment</th>
+                    <th>Status</th>
+                    <th class="text-end" style="width: 140px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model != null && Model.Any())
+                {
+                    foreach (var item in Model)
                     {
-                        <tr>
-                            <td colspan="7" class="text-center">
-                                No orders found.
+                        <tr class="border-bottom border-secondary border-opacity-10">
+                            <td class="text-secondary">#@item.Id</td>
+                            <td class="fw-semibold text-light">@item.CustomerName</td>
+                            <td class="text-secondary">@item.OrderDate.ToString("yyyy-MM-dd")</td>
+                            <td class="text-light">@item.TotalPrice.ToString("N2")</td>
+                            <td class="text-secondary">@item.PaymentMethod</td>
+                            <td>
+                                @if (item.Status)
+                                {
+                                    <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-25">Completed</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning bg-opacity-25 text-warning border border-warning border-opacity-25">Pending</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <div class="d-inline-flex gap-1">
+                                    <form asp-area="GymAdmin"
+                                          asp-controller="Order"
+                                          asp-action="ToggleStatus"
+                                          asp-route-id="@item.Id"
+                                          method="post"
+                                          class="d-inline">
+                                        <button type="submit"
+                                                class="btn btn-sm @(item.Status ? "btn-outline-warning" : "btn-outline-success")"
+                                                title="@(item.Status ? "Mark Pending" : "Mark Completed")">
+                                            <i class="bi @(item.Status ? "bi-arrow-counterclockwise" : "bi-check-lg")"></i>
+                                        </button>
+                                    </form>
+
+                                    <form asp-area="GymAdmin"
+                                          asp-controller="Order"
+                                          asp-action="Delete"
+                                          asp-route-id="@item.Id"
+                                          method="post"
+                                          class="d-inline delete-form">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                                            <i class="bi bi-trash-fill"></i>
+                                        </button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     }
-                    else
-                    {
-                        @foreach (var order in Model)
-                        {
-                            <tr>
-                                <td>#@order.Id</td>
-                                <td>
-                                    @(order.Customer?.FName) @(order.Customer?.LName)
-                                </td>
-                                <td>@order.OrderDate.ToString("dd/MM/yyyy")</td>
-                                <td>@order.TotalPrice.ToString("N2")</td>
-                                <td>@order.PaymentMethod</td>
-                                <td>
-                                    @if (order.Status)
-                                    {
-                                        <span class="badge bg-success">Completed</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-warning text-dark">Pending</span>
-                                    }
-                                </td>
-                                <td>
-                                    <a asp-action="Details" asp-route-id="@order.Id"
-                                       class="btn btn-sm btn-info">Details</a>
-
-                                    <a asp-action="Edit" asp-route-id="@order.Id"
-                                       class="btn btn-sm btn-warning">Edit</a>
-
-                                    <a asp-action="Delete" asp-route-id="@order.Id"
-                                       class="btn btn-sm btn-danger">Delete</a>
-                                </td>
-                            </tr>
-                        }
-                    }
-                </tbody>
-            </table>
-        </div>
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-secondary py-4">No Orders Found</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
     </div>
 </div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        document.querySelectorAll(".delete-form").forEach(form => {
+            form.addEventListener("submit", function (event) {
+                event.preventDefault();
+                Swal.fire({
+                    title: "Are you sure?",
+                    text: "You won't be able to recover this order!",
+                    icon: "warning",
+                    showCancelButton: true,
+                    confirmButtonColor: "#e50914",
+                    cancelButtonColor: "#6c757d",
+                    confirmButtonText: "Yes, delete it!",
+                    cancelButtonText: "Cancel",
+                    background: "#14171d",
+                    color: "#f8f9fa",
+                    reverseButtons: true
+                }).then((result) => {
+                    if (result.isConfirmed) form.submit();
+                });
+            });
+        });
+    </script>
+}

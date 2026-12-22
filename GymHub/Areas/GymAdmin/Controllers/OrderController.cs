@@ -1,353 +1,118 @@
-﻿
-using GymHub.Models;
-using GymHub.Repositories;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
-using System.Linq.Expressions;
-using System.Security.Claims;
+﻿using GymHub.ViewModel.GymAdmin;
 
 namespace GymHub.Areas.GymAdmin.Controllers
 {
-    [Area("GymAdmin")]
-    [Authorize(Roles = "GymAdmin")]
+    [Area(CD.GYMADMIN_AREA)]
+    [Authorize(Roles = CD.GYM_ADMIN)]
     public class OrderController : Controller
     {
         private readonly IRepository<Order> _orderRepository;
         private readonly IRepository<Gym> _gymRepository;
+        private readonly UserManager<ApplicationUser> _userManager;
 
         public OrderController(
             IRepository<Order> orderRepository,
-            IRepository<Gym> gymRepository)
+            IRepository<Gym> gymRepository,
+            UserManager<ApplicationUser> userManager)
         {
             _orderRepository = orderRepository;
             _gymRepository = gymRepository;
+            _userManager = userManager;
         }
 
         private async Task<Gym?> GetCurrentGymAsync()
         {
-            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
+            var userId = _userManager.GetUserId(User);
             if (string.IsNullOrEmpty(userId))
                 return null;
 
-            return await _gymRepository.GetOneAsync(
-                g => g.AdminUserId == userId,
-                isTracked: false
-            );
+            return await _gymRepository.GetOneAsync(g => g.AdminUserId == userId);
         }
 
-        private async Task LoadCustomersAsync(
-            int gymId,
-            int? selectedCustomerId = null)
-        {
-            var orders = await _orderRepository.GetListAsync(
-                o => o.GymId == gymId,
-                new Expression<Func<Order, object>>[]
-                {
-                    o => o.Customer
-                },
-                isTracked: false
-            );
-
-            var customers = orders
-                .Where(o => o.Customer != null)
-                .Select(o => o.Customer)
-                .DistinctBy(c => c.Id)
-                .Select(c => new SelectListItem
-                {
-                    Value = c.Id.ToString(),
-                    Text = $"{c.FName} {c.LName}",
-                    Selected = c.Id == selectedCustomerId
-                })
-                .ToList();
-
-            ViewBag.Customers = customers;
-        }
-
-        // GET: Index
+        [HttpGet]
         public async Task<IActionResult> Index()
         {
             var gym = await GetCurrentGymAsync();
-
             if (gym == null)
-                return Forbid();
+            {
+                TempData["Error"] = "No gym is assigned to your account.";
+                return View(new List<OrderVM>());
+            }
 
             var orders = await _orderRepository.GetListAsync(
                 o => o.GymId == gym.Id,
-                new Expression<Func<Order, object>>[]
+                includes: [o => o.Customer]);
+
+            var orderVM = orders
+                .OrderByDescending(o => o.OrderDate)
+                .Select(o => new OrderVM
                 {
-                    o => o.Customer
-                },
-                isTracked: false
-            );
+                    Id = o.Id,
+                    OrderDate = o.OrderDate,
+                    TotalPrice = o.TotalPrice,
+                    PaymentMethod = o.PaymentMethod,
+                    Status = o.Status,
+                    CustomerId = o.CustomerId,
+                    CustomerName = o.Customer != null ? $"{o.Customer.FName} {o.Customer.LName}" : "Not Found"
+                }).ToList();
 
-            return View(orders.OrderByDescending(o => o.OrderDate).ToList());
+            return View(orderVM);
         }
 
-        // GET: Details
-        public async Task<IActionResult> Details(int id)
-        {
-            var gym = await GetCurrentGymAsync();
-
-            if (gym == null)
-                return Forbid();
-
-            var order = await _orderRepository.Query(
-                o => o.Id == id && o.GymId == gym.Id,
-                new Expression<Func<Order, object>>[]
-                {
-                    o => o.Customer,
-                    o => o.OrderProducts
-                },
-                isTracked: false
-            )
-            .Include(o => o.OrderProducts)
-                .ThenInclude(op => op.Product)
-            .FirstOrDefaultAsync();
-
-            if (order == null)
-                return NotFound();
-
-            return View(order);
-        }
-
-        // GET: Create
-        public async Task<IActionResult> Create()
-        {
-            var gym = await GetCurrentGymAsync();
-
-            if (gym == null)
-                return Forbid();
-
-            await LoadCustomersAsync(gym.Id);
-
-            ViewBag.PaymentMethods = new SelectList(
-                Enum.GetValues<PaymentMethod>()
-            );
-
-            return View();
-        }
-
-        // POST: Create
         [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(Order order)
+        public async Task<IActionResult> ToggleStatus(int id)
         {
             var gym = await GetCurrentGymAsync();
-
             if (gym == null)
-                return Forbid();
-
-            ModelState.Remove(nameof(Order.Gym));
-            ModelState.Remove(nameof(Order.Customer));
-            ModelState.Remove(nameof(Order.OrderProducts));
-            ModelState.Remove(nameof(Order.Subscription));
-            ModelState.Remove(nameof(Order.CoachSubscription));
-
-            var gymOrders = await _orderRepository.GetListAsync(
-                o => o.GymId == gym.Id,
-                isTracked: false
-            );
-
-            var validCustomer = gymOrders.Any(
-                o => o.CustomerId == order.CustomerId
-            );
-
-            if (!validCustomer)
             {
-                ModelState.AddModelError(
-                    nameof(order.CustomerId),
-                    "Please select a customer belonging to this gym."
-                );
+                TempData["Error"] = "No gym is assigned to your account.";
+                return RedirectToAction(nameof(Index));
             }
 
-            if (order.TotalPrice < 0)
+            var order = await _orderRepository.GetOneAsync(o => o.Id == id && o.GymId == gym.Id);
+            if (order == null)
             {
-                ModelState.AddModelError(
-                    nameof(order.TotalPrice),
-                    "Total price cannot be negative."
-                );
+                TempData["Error"] = "Order Not Found";
+                return RedirectToAction(nameof(Index));
             }
 
-            if (!ModelState.IsValid)
-            {
-                await LoadCustomersAsync(gym.Id, order.CustomerId);
-
-                ViewBag.PaymentMethods = new SelectList(
-                    Enum.GetValues<PaymentMethod>(),
-                    order.PaymentMethod
-                );
-
-                return View(order);
-            }
-
-            order.GymId = gym.Id;
-            order.OrderDate = DateTime.Now;
-
-            await _orderRepository.AddAsync(order);
+            order.Status = !order.Status;
+            _orderRepository.Update(order);
             await _orderRepository.CommitAsync();
 
-            TempData["Successful"] = "Order created successfully.";
-
+            TempData["Successful"] = "Order Status Updated Successfully";
             return RedirectToAction(nameof(Index));
         }
 
-        // GET: Edit
-        public async Task<IActionResult> Edit(int id)
-        {
-            var gym = await GetCurrentGymAsync();
-
-            if (gym == null)
-                return Forbid();
-
-            var order = await _orderRepository.GetOneAsync(
-                o => o.Id == id && o.GymId == gym.Id
-            );
-
-            if (order == null)
-                return NotFound();
-
-            await LoadCustomersAsync(gym.Id, order.CustomerId);
-
-            ViewBag.PaymentMethods = new SelectList(
-                Enum.GetValues<PaymentMethod>(),
-                order.PaymentMethod
-            );
-
-            return View(order);
-        }
-
-        // POST: Edit
         [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, Order order)
-        {
-            if (id != order.Id)
-                return BadRequest();
-
-            var gym = await GetCurrentGymAsync();
-
-            if (gym == null)
-                return Forbid();
-
-            var existingOrder = await _orderRepository.GetOneAsync(
-                o => o.Id == id && o.GymId == gym.Id
-            );
-
-            if (existingOrder == null)
-                return NotFound();
-
-            ModelState.Remove(nameof(Order.Gym));
-            ModelState.Remove(nameof(Order.Customer));
-            ModelState.Remove(nameof(Order.OrderProducts));
-            ModelState.Remove(nameof(Order.Subscription));
-            ModelState.Remove(nameof(Order.CoachSubscription));
-
-            var gymOrders = await _orderRepository.GetListAsync(
-                o => o.GymId == gym.Id && o.Id != id,
-                isTracked: false
-            );
-
-            var validCustomer =
-                order.CustomerId == existingOrder.CustomerId ||
-                gymOrders.Any(o => o.CustomerId == order.CustomerId);
-
-            if (!validCustomer)
-            {
-                ModelState.AddModelError(
-                    nameof(order.CustomerId),
-                    "Please select a customer belonging to this gym."
-                );
-            }
-
-            if (order.TotalPrice < 0)
-            {
-                ModelState.AddModelError(
-                    nameof(order.TotalPrice),
-                    "Total price cannot be negative."
-                );
-            }
-
-            if (!ModelState.IsValid)
-            {
-                await LoadCustomersAsync(gym.Id, order.CustomerId);
-
-                ViewBag.PaymentMethods = new SelectList(
-                    Enum.GetValues<PaymentMethod>(),
-                    order.PaymentMethod
-                );
-
-                return View(order);
-            }
-
-            existingOrder.CustomerId = order.CustomerId;
-            existingOrder.TotalPrice = order.TotalPrice;
-            existingOrder.PaymentMethod = order.PaymentMethod;
-            existingOrder.Status = order.Status;
-
-            _orderRepository.Update(existingOrder);
-            await _orderRepository.CommitAsync();
-
-            TempData["Successful"] = "Order updated successfully.";
-
-            return RedirectToAction(nameof(Index));
-        }
-
-        // GET: Delete
         public async Task<IActionResult> Delete(int id)
         {
             var gym = await GetCurrentGymAsync();
-
             if (gym == null)
-                return Forbid();
+            {
+                TempData["Error"] = "No gym is assigned to your account.";
+                return RedirectToAction(nameof(Index));
+            }
 
-            var order = await _orderRepository.GetOneAsync(
-                o => o.Id == id && o.GymId == gym.Id,
-                new Expression<Func<Order, object>>[]
-                {
-                    o => o.Customer
-                },
-                isTracked: false
-            );
-
+            var order = await _orderRepository.GetOneAsync(o => o.Id == id && o.GymId == gym.Id);
             if (order == null)
-                return NotFound();
-
-            return View(order);
-        }
-
-        // POST: Delete
-        [HttpPost, ActionName("Delete")]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteConfirmed(int id)
-        {
-            var gym = await GetCurrentGymAsync();
-
-            if (gym == null)
-                return Forbid();
-
-            var order = await _orderRepository.GetOneAsync(
-                o => o.Id == id && o.GymId == gym.Id
-            );
-
-            if (order == null)
-                return NotFound();
+            {
+                TempData["Error"] = "Order Not Found";
+                return RedirectToAction(nameof(Index));
+            }
 
             try
             {
                 _orderRepository.Remove(order);
                 await _orderRepository.CommitAsync();
-
-                TempData["Successful"] = "Order deleted successfully.";
             }
             catch (DbUpdateException)
             {
-                TempData["Error"] =
-                    "Cannot delete this order because it is linked to other records.";
+                TempData["Error"] = "Cannot delete this Order because it has related records.";
+                return RedirectToAction(nameof(Index));
             }
 
+            TempData["Successful"] = "Order Deleted Successfully";
             return RedirectToAction(nameof(Index));
         }
     }
