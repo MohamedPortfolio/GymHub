@@ -1,0 +1,215 @@
+@model GymHub.ViewModel.GymContactFieldsVM
+
+@{
+    var govItems = Html.GetEnumSelectList<Governorate>();
+    var phones = Model.AdditionalPhones ?? new List<string?>();
+    var addresses = Model.AdditionalAddresses ?? new List<GymAddressInputVM>();
+    var subImages = Model.SubImages ?? new List<GymSubImageItemVM>();
+}
+
+<h6 class="text-light fw-bold mt-4 mb-2 pt-3 border-top border-secondary border-opacity-25">Additional Phone Numbers</h6>
+<p class="text-secondary small mb-2">Add other numbers customers can call (optional, up to 5 extra numbers).</p>
+<div id="additionalPhonesList" class="d-flex flex-column gap-2">
+    @for (var i = 0; i < phones.Count; i++)
+    {
+        <div class="input-group extra-phone-row">
+            <input type="tel"
+                   name="AdditionalPhones"
+                   value="@phones[i]"
+                   maxlength="25"
+                   class="form-control gymhub-input"
+                   placeholder="e.g. 010xxxxxxxx or +20 2 1234 5678" />
+            <button type="button" class="btn btn-outline-danger remove-phone-btn" title="Remove phone">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+    }
+</div>
+<button type="button" id="addPhoneBtn" class="btn btn-sm btn-outline-light mt-2">
+    <i class="bi bi-plus-lg me-1"></i> Add Phone Number
+</button>
+
+<h6 class="text-light fw-bold mt-4 mb-2 pt-3 border-top border-secondary border-opacity-25">Additional Branches / Addresses</h6>
+<p class="text-secondary small mb-2">Add more branches for the gym (optional, up to 5 extra addresses). Each needs a city / area.</p>
+<div id="additionalAddressesList">
+    @for (var i = 0; i < addresses.Count; i++)
+    {
+        var selectedGov = Convert.ToInt32(addresses[i].Governorate).ToString();
+        <div class="extra-address-row rounded-3 p-2 p-md-3 mb-2" style="border: 1px solid rgba(255,255,255,0.08); background-color: rgba(255,255,255,0.02);">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label text-light small fw-semibold">Governorate</label>
+                    <select name="AdditionalAddresses[@i].Governorate" class="form-select gymhub-input">
+                        @foreach (var gov in govItems)
+                        {
+                            <option value="@gov.Value" selected="@(gov.Value == selectedGov)">@gov.Text</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label text-light small fw-semibold">City / Area</label>
+                    <input type="text"
+                           name="AdditionalAddresses[@i].City"
+                           value="@addresses[i].City"
+                           maxlength="100"
+                           class="form-control gymhub-input"
+                           placeholder="e.g. Smouha, Alexandria" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label text-light small fw-semibold">Street Address</label>
+                    <input type="text"
+                           name="AdditionalAddresses[@i].Street"
+                           value="@addresses[i].Street"
+                           maxlength="200"
+                           class="form-control gymhub-input"
+                           placeholder="Street and building number" />
+                </div>
+                <div class="col-md-1 d-grid">
+                    <button type="button" class="btn btn-outline-danger remove-address-btn" title="Remove address">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+<button type="button" id="addAddressBtn" class="btn btn-sm btn-outline-light mt-1">
+    <i class="bi bi-plus-lg me-1"></i> Add Address
+</button>
+
+<h6 class="text-light fw-bold mt-4 mb-2 pt-3 border-top border-secondary border-opacity-25">Gallery Images</h6>
+<p class="text-secondary small mb-2">Sub-images shown on the gym page. Up to 10 images in total.</p>
+@if (subImages.Any())
+{
+    <div class="d-flex flex-wrap gap-3 mb-3">
+        @foreach (var img in subImages)
+        {
+            <div class="subimage-item text-center" style="width: 112px;">
+                <img src="@Url.Content("~/Admin/Images/Gym/" + (string.IsNullOrWhiteSpace(img.SubImage) ? "Default.png" : img.SubImage))"
+                     alt="Gym gallery image"
+                     class="rounded-3"
+                     style="width: 112px; height: 82px; object-fit: cover; border: 1px solid rgba(255,255,255,0.12);" />
+                <div class="form-check d-flex justify-content-center align-items-center gap-1 mt-1 mb-0">
+                    <input type="checkbox"
+                           name="RemoveSubImageIds"
+                           value="@img.Id"
+                           id="removeSub_@img.Id"
+                           class="form-check-input remove-subimage-check" />
+                    <label for="removeSub_@img.Id" class="form-check-label text-danger small">Remove</label>
+                </div>
+            </div>
+        }
+    </div>
+}
+<div>
+    <label asp-for="SubImageFiles" class="form-label text-light small fw-semibold">Add Gallery Images</label>
+    <input asp-for="SubImageFiles"
+           type="file"
+           id="subImagesInput"
+           multiple
+           accept="image/jpeg,image/png,image/webp"
+           class="form-control gymhub-input" />
+    <span asp-validation-for="SubImageFiles" class="text-danger small"></span>
+    <div class="form-text text-secondary">Select one or more images (JPG, PNG or WebP &middot; up to 5 MB each).</div>
+    <div id="subImagesSelected" class="form-text small" style="color: #7dd3fc;"></div>
+</div>
+
+<template id="addressRowTemplate">
+    <div class="extra-address-row rounded-3 p-2 p-md-3 mb-2" style="border: 1px solid rgba(255,255,255,0.08); background-color: rgba(255,255,255,0.02);">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label text-light small fw-semibold">Governorate</label>
+                <select name="AdditionalAddresses[__index__].Governorate" class="form-select gymhub-input">
+                    @foreach (var gov in govItems)
+                    {
+                        <option value="@gov.Value">@gov.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label text-light small fw-semibold">City / Area</label>
+                <input type="text" name="AdditionalAddresses[__index__].City" maxlength="100" class="form-control gymhub-input" placeholder="e.g. Smouha, Alexandria" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label text-light small fw-semibold">Street Address</label>
+                <input type="text" name="AdditionalAddresses[__index__].Street" maxlength="200" class="form-control gymhub-input" placeholder="Street and building number" />
+            </div>
+            <div class="col-md-1 d-grid">
+                <button type="button" class="btn btn-outline-danger remove-address-btn" title="Remove address">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</template>
+
+<script>
+    (function () {
+        // Additional phones (up to 5 extra numbers).
+        var phonesList = document.getElementById("additionalPhonesList");
+        var addPhoneBtn = document.getElementById("addPhoneBtn");
+        if (phonesList && addPhoneBtn) {
+            addPhoneBtn.addEventListener("click", function () {
+                if (phonesList.querySelectorAll(".extra-phone-row").length >= 5) return;
+                var row = document.createElement("div");
+                row.className = "input-group extra-phone-row";
+                row.innerHTML = '<input type="tel" name="AdditionalPhones" maxlength="25" class="form-control gymhub-input" placeholder="e.g. 010xxxxxxxx or +20 2 1234 5678" />' +
+                    '<button type="button" class="btn btn-outline-danger remove-phone-btn" title="Remove phone"><i class="bi bi-x-lg"></i></button>';
+                phonesList.appendChild(row);
+            });
+            phonesList.addEventListener("click", function (event) {
+                var btn = event.target.closest(".remove-phone-btn");
+                if (btn) btn.closest(".extra-phone-row").remove();
+            });
+        }
+
+        // Additional addresses (up to 5 extra addresses) with index renumbering.
+        var addressesList = document.getElementById("additionalAddressesList");
+        var addAddressBtn = document.getElementById("addAddressBtn");
+        var addressTemplate = document.getElementById("addressRowTemplate");
+        function renumberAddresses() {
+            if (!addressesList) return;
+            addressesList.querySelectorAll(".extra-address-row").forEach(function (row, index) {
+                row.querySelectorAll("[name^='AdditionalAddresses[']").forEach(function (field) {
+                    field.name = field.name.replace(/AdditionalAddresses\[\d+\]/, "AdditionalAddresses[" + index + "]");
+                });
+            });
+        }
+        if (addressesList && addAddressBtn && addressTemplate) {
+            addAddressBtn.addEventListener("click", function () {
+                if (addressesList.querySelectorAll(".extra-address-row").length >= 5) return;
+                var index = addressesList.querySelectorAll(".extra-address-row").length;
+                var html = addressTemplate.innerHTML.replace(/__index__/g, index);
+                addressesList.insertAdjacentHTML("beforeend", html);
+                renumberAddresses();
+            });
+            addressesList.addEventListener("click", function (event) {
+                var btn = event.target.closest(".remove-address-btn");
+                if (btn) {
+                    btn.closest(".extra-address-row").remove();
+                    renumberAddresses();
+                }
+            });
+        }
+
+        // Existing gallery images: dim when marked for removal.
+        document.querySelectorAll(".remove-subimage-check").forEach(function (checkbox) {
+            checkbox.addEventListener("change", function () {
+                var item = checkbox.closest(".subimage-item");
+                if (item) item.style.opacity = checkbox.checked ? "0.35" : "1";
+            });
+        });
+
+        // Show names of the newly chosen gallery files.
+        var subImagesInput = document.getElementById("subImagesInput");
+        var subImagesSelected = document.getElementById("subImagesSelected");
+        if (subImagesInput && subImagesSelected) {
+            subImagesInput.addEventListener("change", function () {
+                var files = Array.prototype.slice.call(subImagesInput.files || []);
+                subImagesSelected.textContent = files.length
+                    ? files.map(function (f) { return f.name; }).join(", ")
+                    : "";
+            });
+        }
+    })();
+</script>

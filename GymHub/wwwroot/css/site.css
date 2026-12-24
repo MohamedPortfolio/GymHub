@@ -316,3 +316,222 @@ body {
     display: inline-flex;
     align-items: center;
 }
+
+/* Site header stacking: keeps the profile dropdown above page cards/content */
+.gymhub-site-header {
+    position: relative;
+    z-index: 1080;
+}
+
+    .gymhub-site-header .dropdown-menu {
+        z-index: 1090;
+        border-radius: 0.85rem;
+    }
+
+/* Circular profile photo upload control */
+.gymhub-avatar-upload-wrap {
+    position: relative;
+    display: inline-block;
+    line-height: 0;
+}
+
+.gymhub-avatar-preview {
+    width: 136px;
+    height: 136px;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+    border: 3px solid rgba(229, 9, 20, 0.55);
+    background-color: #101318;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+}
+
+.gymhub-avatar-fallback {
+    width: 136px;
+    height: 136px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.9rem;
+    font-weight: 800;
+    background: rgba(229, 9, 20, 0.18);
+    color: #ff6b74;
+    border: 3px solid rgba(229, 9, 20, 0.5);
+}
+
+.gymhub-avatar-camera {
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #e50914 0%, #b80710 100%);
+    color: #ffffff;
+    border: 3px solid #14171d;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(229, 9, 20, 0.4);
+    transition: transform 0.15s ease, filter 0.15s ease;
+    font-size: 1.05rem;
+    line-height: 1;
+    padding: 0;
+}
+
+    .gymhub-avatar-camera:hover {
+        transform: scale(1.08);
+        filter: brightness(1.1);
+        color: #ffffff;
+    }
+
+.gymhub-avatar-actions {
+    font-size: 0.78rem;
+}
+
+/* Header cart icon + live counter badge */
+.gymhub-cart-link {
+    position: relative;
+    width: 38px;
+    height: 38px;
+    padding: 0 !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+    .gymhub-cart-link:hover,
+    .gymhub-cart-link:focus-visible {
+        background-color: rgba(229, 9, 20, 0.14);
+        color: #ffffff !important;
+    }
+
+    .gymhub-cart-link .gymhub-cart-count {
+        position: absolute;
+        top: -2px;
+        right: -4px;
+        min-width: 19px;
+        height: 19px;
+        padding: 0 5px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.66rem;
+        font-weight: 800;
+        line-height: 1;
+        color: #ffffff;
+        background: linear-gradient(135deg, #ff2d3a 0%, #b80710 100%);
+        border: 2px solid #101318;
+        border-radius: 999px;
+        box-shadow: 0 4px 12px rgba(229, 9, 20, 0.45);
+        pointer-events: none;
+    }
+
+@media (max-width: 991.98px) {
+    .gymhub-cart-link {
+        width: auto;
+        height: auto;
+        margin-top: 0.25rem;
+        padding: 0.5rem 0.75rem !important;
+        border-radius: 0.5rem;
+        justify-content: flex-start;
+    }
+
+        .gymhub-cart-link .gymhub-cart-count {
+            position: static;
+            margin-left: 0.4rem;
+            border-color: transparent;
+            box-shadow: none;
+        }
+}
+
+/* Gym details main image gallery (arrows overlay the main image) */
+.gymhub-gym-main-gallery {
+    position: relative;
+    overflow: hidden;
+    background-color: #101318;
+}
+
+.gymhub-gym-main-slide {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 280px;
+    max-height: 420px;
+    object-fit: cover;
+}
+
+.gymhub-gallery-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background-color: rgba(11, 13, 16, 0.72);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+    z-index: 2;
+    transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    backdrop-filter: blur(4px);
+}
+
+    .gymhub-gallery-arrow:hover,
+    .gymhub-gallery-arrow:focus-visible {
+        background-color: #e50914;
+        border-color: rgba(255, 255, 255, 0.45);
+        transform: translateY(-50%) scale(1.06);
+        color: #ffffff;
+    }
+
+.gymhub-gallery-prev {
+    left: 14px;
+}
+
+.gymhub-gallery-next {
+    right: 14px;
+}
+
+.gymhub-gallery-counter {
+    position: absolute;
+    left: 50%;
+    bottom: 14px;
+    transform: translateX(-50%);
+    padding: 0.2rem 0.7rem;
+    border-radius: 999px;
+    background-color: rgba(11, 13, 16, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #f8f9fa;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    z-index: 2;
+    pointer-events: none;
+    backdrop-filter: blur(4px);
+}
+
+@media (max-width: 575.98px) {
+    .gymhub-gallery-arrow {
+        width: 38px;
+        height: 38px;
+        font-size: 1.05rem;
+    }
+
+    .gymhub-gallery-prev {
+        left: 8px;
+    }
+
+    .gymhub-gallery-next {
+        right: 8px;
+    }
+}

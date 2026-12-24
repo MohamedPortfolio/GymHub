@@ -1,5 +1,10 @@
-﻿@{
+﻿@model GymHub.ViewModel.Customer.GymFilterVM
+
+@{
     ViewData["Title"] = "Home";
+    var isCustomer = User.Identity?.IsAuthenticated == true && User.IsInRole(CD.CUSTOMER);
+    var startPage = Math.Max(1, Model.Page - 2);
+    var endPage = Math.Min(Model.TotalPages, Model.Page + 2);
 }
 <!-- Hero Section -->
 <section class="py-5" style="background: radial-gradient(circle at top right, rgba(229, 9, 20, 0.18), transparent 45%), #0b0d10;">
@@ -26,62 +31,74 @@
     </div>
 </section>
 
-<!-- Filter & Search Bar (UI Only) -->
+<!-- Filter & Search Bar -->
 <section class="pb-4" style="background-color: #0b0d10;">
     <div class="container">
         <div class="card p-3 p-lg-4 rounded-4" style="background-color: #14171d; border: 1px solid rgba(229, 9, 20, 0.25);">
-            <form method="get" action="#">
+            <form method="get" asp-area="Customer" asp-controller="Home" asp-action="Index">
                 <div class="row g-3 align-items-end">
 
                     <div class="col-md-6 col-lg-3">
-                        <label class="form-label text-light small fw-semibold">Search Gym</label>
-                        <input type="text"
+                        <label asp-for="GymName" class="form-label text-light small fw-semibold">Search Gym</label>
+                        <input asp-for="GymName"
+                               type="text"
                                class="form-control gymhub-input"
-                               placeholder="Gym name..." />
+                               placeholder="Gym Name..." />
                     </div>
 
                     <div class="col-md-6 col-lg-2">
-                        <label class="form-label text-light small fw-semibold">Governorate</label>
-                        <select class="form-select gymhub-input">
+                        <label asp-for="Governorate" class="form-label text-light small fw-semibold">Governorate</label>
+                        <select asp-for="Governorate"
+                                asp-items="Model.Governorates"
+                                class="form-select gymhub-input">
                             <option value="">All</option>
-                            <option>Cairo</option>
-                            <option>Giza</option>
-                            <option>Alexandria</option>
                         </select>
                     </div>
 
                     <div class="col-md-6 col-lg-2">
-                        <label class="form-label text-light small fw-semibold">Area</label>
-                        <select class="form-select gymhub-input">
-                            <option value="">All</option>
-                            <option>Nasr City</option>
-                            <option>Maadi</option>
-                            <option>Dokki</option>
-                        </select>
+                        <label asp-for="City" class="form-label text-light small fw-semibold">Area</label>
+                        <input asp-for="City"
+                               type="text"
+                               list="citySuggestions"
+                               class="form-control gymhub-input"
+                               placeholder="Area / City..." />
+                        <datalist id="citySuggestions">
+                            @foreach (var city in Model.CitySuggestions)
+                            {
+                                <option value="@city"></option>
+                            }
+                        </datalist>
                     </div>
 
                     <div class="col-md-6 col-lg-2">
-                        <label class="form-label text-light small fw-semibold">Min Rating</label>
-                        <select class="form-select gymhub-input">
+                        <label asp-for="MinRating" class="form-label text-light small fw-semibold">Min Rating</label>
+                        <select asp-for="MinRating" class="form-select gymhub-input">
                             <option value="">Any Rating</option>
-                            <option>4★ &amp; Up</option>
-                            <option>3★ &amp; Up</option>
-                            <option>2★ &amp; Up</option>
+                            <option value="4">4★ &amp; Up</option>
+                            <option value="3">3★ &amp; Up</option>
+                            <option value="2">2★ &amp; Up</option>
+                            <option value="1">1★ &amp; Up</option>
                         </select>
                     </div>
 
                     <div class="col-md-6 col-lg-3">
-                        <label class="form-label text-light small fw-semibold">Sort By</label>
-                        <select class="form-select gymhub-input">
-                            <option>Top Rated</option>
-                            <option>Price: Low to High</option>
-                            <option>Price: High to Low</option>
+                        <label asp-for="Sort" class="form-label text-light small fw-semibold">Sort By</label>
+                        <select asp-for="Sort" class="form-select gymhub-input">
+                            <option value="top_rated">Top Rated</option>
+                            <option value="price_asc">Price: Low to High</option>
+                            <option value="price_desc">Price: High to Low</option>
+                            <option value="name">Name: A to Z</option>
                         </select>
                     </div>
 
                     <div class="col-12 d-flex justify-content-end gap-2 pt-2">
-                        <button type="reset" class="btn gymhub-btn-outline px-4">Reset</button>
-                        <button type="button" class="btn gymhub-btn-primary px-4">
+                        <a asp-area="Customer"
+                           asp-controller="Home"
+                           asp-action="Index"
+                           class="btn btn-outline-secondary">
+                            Reset
+                        </a>
+                        <button type="submit" class="btn gymhub-btn-primary px-4">
                             <i class="bi bi-funnel-fill me-1"></i> Filter
                         </button>
                     </div>
@@ -92,148 +109,213 @@
     </div>
 </section>
 
-<!-- Sample Gyms Grid (UI Preview) -->
+<!-- Gyms Grid -->
 <section class="py-4 pb-5" style="background-color: #0b0d10;">
     <div class="container">
-        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
-
-            <!-- Card 1 -->
-            <div class="col">
-                <div class="card h-100 rounded-4 overflow-hidden" style="background-color: #14171d; border: 1px solid rgba(255,255,255,0.08);">
-                    <div class="position-relative d-flex align-items-center justify-content-center" style="height: 200px; background-color: #101318;">
-                        <img src="~/Identity/Images/GymHubLogo.png" alt="Iron Core Gym" class="img-fluid p-3" style="max-height: 170px; object-fit: contain;" />
-                        <span class="badge position-absolute top-0 start-0 m-3" style="background-color: rgba(11, 13, 16, 0.85); border: 1px solid rgba(255,255,255,0.15);">
-                            <i class="bi bi-clock me-1" style="color: #ff3b47;"></i> Open 24/7
-                        </span>
-                        <span class="badge position-absolute top-0 end-0 m-3" style="background-color: rgba(11, 13, 16, 0.85); border: 1px solid rgba(229, 9, 20, 0.4);">
-                            <i class="bi bi-star-fill text-warning me-1"></i> 4.9 (42)
-                        </span>
-                    </div>
-                    <div class="card-body d-flex flex-column p-4">
-                        <h5 class="card-title text-light fw-bold mb-1">Iron Core Gym</h5>
-                        <p class="text-secondary small mb-2">
-                            <i class="bi bi-geo-alt-fill me-1" style="color: #e50914;"></i> Cairo - Nasr City
-                        </p>
-                        <p class="text-secondary small flex-grow-1 mb-3">
-                            Bodybuilding, cardio zone, certified personal coaches, and recovery spa.
-                        </p>
-                        <div class="d-flex justify-content-between align-items-center border-top border-secondary border-opacity-25 pt-3">
-                            <div>
-                                <small class="text-secondary d-block">Starting from</small>
-                                <span class="fw-bold text-light">600 EGP</span>
+        @if (Model.Gyms.Any())
+        {
+            <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+                @foreach (var item in Model.Gyms)
+                {
+                    <div class="col">
+                        <div class="card h-100 rounded-4 overflow-hidden" style="background-color: #14171d; border: 1px solid rgba(255,255,255,0.08);">
+                            <div class="position-relative" style="height: 200px; background-color: #101318;">
+                                <img src="~/Admin/Images/Gym/@(string.IsNullOrWhiteSpace(item.MainImage) ? "Default.png" : item.MainImage)"
+                                     alt="@item.Name"
+                                     class="w-100 h-100"
+                                     style="object-fit: cover;" />
+                                <span class="badge position-absolute top-0 start-0 m-3" style="background-color: rgba(11, 13, 16, 0.85); border: 1px solid rgba(255,255,255,0.15);">
+                                    <i class="bi bi-clock me-1" style="color: #ff3b47;"></i> Open 24/7
+                                </span>
+                                <span class="badge position-absolute top-0 end-0 m-3" style="background-color: rgba(11, 13, 16, 0.85); border: 1px solid rgba(229, 9, 20, 0.4);">
+                                    <i class="bi bi-star-fill text-warning me-1"></i>
+                                    @(item.ReviewsCount > 0 ? $"{item.AverageRating:0.0} ({item.ReviewsCount})" : "No ratings yet")
+                                </span>
                             </div>
-                            <a asp-area="Identity" asp-controller="Account" asp-action="Login" class="btn gymhub-btn-primary btn-sm px-3 py-2">
-                                Subscribe Now
-                            </a>
+                            <div class="card-body d-flex flex-column p-4">
+                                <h5 class="card-title text-light fw-bold mb-1">@item.Name</h5>
+                                <p class="text-secondary small mb-2">
+                                    <i class="bi bi-geo-alt-fill me-1" style="color: #e50914;"></i> @item.Location
+                                </p>
+                                <p class="text-secondary small flex-grow-1 mb-3">
+                                    @(string.IsNullOrWhiteSpace(item.Description)
+                                        ? "No description available."
+                                        : (item.Description.Length > 120 ? item.Description.Substring(0, 120) + "…" : item.Description))
+                                </p>
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    @if (item.MinPrice.HasValue)
+                                    {
+                                        <span class="text-light fw-semibold">
+                                            From <span style="color: #ff3b47;">@item.MinPrice.Value.ToString("N2")</span>
+                                            <span class="text-secondary small">EGP</span>
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-secondary small">No packages yet</span>
+                                    }
+                                    <span class="text-secondary small">
+                                        <i class="bi bi-star-fill text-warning me-1"></i>@item.AverageRating.ToString("0.0")
+                                    </span>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center border-top border-secondary border-opacity-25 pt-3">
+                                    <a asp-area="Customer"
+                                       asp-controller="Home"
+                                       asp-action="Details"
+                                       asp-route-id="@item.Id"
+                                       class="btn btn-outline-light btn-sm px-3 py-2">
+                                        View Details
+                                    </a>
+
+                                    @if (isCustomer)
+                                    {
+                                        <a asp-area="Customer"
+                                           asp-controller="Home"
+                                           asp-action="Details"
+                                           asp-route-id="@item.Id"
+                                           class="btn gymhub-btn-primary btn-sm px-3 py-2">
+                                            Subscribe Now
+                                        </a>
+                                    }
+                                    else if (User.Identity?.IsAuthenticated != true)
+                                    {
+                                        <a asp-area="Identity"
+                                           asp-controller="Account"
+                                           asp-action="Login"
+                                           class="btn gymhub-btn-primary btn-sm px-3 py-2">
+                                            Subscribe Now
+                                        </a>
+                                    }
+                                </div>
+                            </div>
                         </div>
                     </div>
+                }
+            </div>
+
+            <!-- Pagination -->
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-3 mt-5 pt-4 border-top border-secondary border-opacity-25">
+                <div class="text-secondary small">
+                    Showing <span class="text-light fw-semibold">@Model.FirstItemNumber–@Model.LastItemNumber</span>
+                    of <span class="text-light fw-semibold">@Model.TotalCount</span> gyms
+                </div>
+
+                @if (Model.TotalPages > 1)
+                {
+                    <nav aria-label="Gyms pagination">
+                        <ul class="pagination gymhub-pagination-modern mb-0">
+                            <li class="page-item @(Model.HasPrevious ? "" : "disabled")">
+                                @if (Model.HasPrevious)
+                                {
+                                    <a class="page-link px-3"
+                                       asp-area="Customer"
+                                       asp-controller="Home"
+                                       asp-action="Index"
+                                       asp-route-gymName="@Model.GymName"
+                                       asp-route-governorate="@Model.Governorate"
+                                       asp-route-city="@Model.City"
+                                       asp-route-minRating="@Model.MinRating"
+                                       asp-route-sort="@Model.Sort" asp-route-pageSize="@Model.PageSize"
+                                       asp-route-page="@(Model.Page - 1)">
+                                        <i class="bi bi-arrow-left me-1"></i> Previous
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span class="page-link px-3">
+                                        <i class="bi bi-arrow-left me-1"></i> Previous
+                                    </span>
+                                }
+                            </li>
+
+                            @if (startPage > 1)
+                            {
+                                <li class="page-item">
+                                    <a class="page-link"
+                                       asp-area="Customer" asp-controller="Home" asp-action="Index"
+                                       asp-route-gymName="@Model.GymName" asp-route-governorate="@Model.Governorate"
+                                       asp-route-city="@Model.City" asp-route-minRating="@Model.MinRating"
+                                       asp-route-sort="@Model.Sort" asp-route-pageSize="@Model.PageSize" asp-route-page="1">1</a>
+                                </li>
+                                @if (startPage > 2)
+                                {
+                                    <li class="page-item disabled"><span class="page-link px-2">…</span></li>
+                                }
+                            }
+
+                            @for (var p = startPage; p <= endPage; p++)
+                            {
+                                <li class="page-item @(p == Model.Page ? "active" : "")" aria-current="@(p == Model.Page ? "page" : null)">
+                                    <a class="page-link"
+                                       asp-area="Customer" asp-controller="Home" asp-action="Index"
+                                       asp-route-gymName="@Model.GymName" asp-route-governorate="@Model.Governorate"
+                                       asp-route-city="@Model.City" asp-route-minRating="@Model.MinRating"
+                                       asp-route-sort="@Model.Sort" asp-route-pageSize="@Model.PageSize" asp-route-page="@p">@p</a>
+                                </li>
+                            }
+
+                            @if (endPage < Model.TotalPages)
+                            {
+                                @if (endPage < Model.TotalPages - 1)
+                                {
+                                    <li class="page-item disabled"><span class="page-link px-2">…</span></li>
+                                }
+                                <li class="page-item">
+                                    <a class="page-link"
+                                       asp-area="Customer" asp-controller="Home" asp-action="Index"
+                                       asp-route-gymName="@Model.GymName" asp-route-governorate="@Model.Governorate"
+                                       asp-route-city="@Model.City" asp-route-minRating="@Model.MinRating"
+                                       asp-route-sort="@Model.Sort" asp-route-pageSize="@Model.PageSize" asp-route-page="@Model.TotalPages">@Model.TotalPages</a>
+                                </li>
+                            }
+
+                            <li class="page-item @(Model.HasNext ? "" : "disabled")">
+                                @if (Model.HasNext)
+                                {
+                                    <a class="page-link px-3"
+                                       asp-area="Customer"
+                                       asp-controller="Home"
+                                       asp-action="Index"
+                                       asp-route-gymName="@Model.GymName"
+                                       asp-route-governorate="@Model.Governorate"
+                                       asp-route-city="@Model.City"
+                                       asp-route-minRating="@Model.MinRating"
+                                       asp-route-sort="@Model.Sort" asp-route-pageSize="@Model.PageSize"
+                                       asp-route-page="@(Model.Page + 1)">
+                                        Next <i class="bi bi-arrow-right ms-1"></i>
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span class="page-link px-3">
+                                        Next <i class="bi bi-arrow-right ms-1"></i>
+                                    </span>
+                                }
+                            </li>
+                        </ul>
+                    </nav>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="card rounded-4 p-5 text-center" style="background-color: #14171d; border: 1px solid rgba(255,255,255,0.08);">
+                <div class="fs-1 mb-3" style="color: #e50914;">
+                    <i class="bi bi-building-x"></i>
+                </div>
+                <h5 class="text-light fw-bold">No gyms found</h5>
+                <p class="text-secondary small mb-4">
+                    Try changing your search term, location, or minimum rating.
+                </p>
+                <div>
+                    <a asp-area="Customer"
+                       asp-controller="Home"
+                       asp-action="Index"
+                       class="btn gymhub-btn-primary px-4">
+                        Reset Filters
+                    </a>
                 </div>
             </div>
-
-            <!-- Card 2 -->
-            <div class="col">
-                <div class="card h-100 rounded-4 overflow-hidden" style="background-color: #14171d; border: 1px solid rgba(255,255,255,0.08);">
-                    <div class="position-relative d-flex align-items-center justify-content-center" style="height: 200px; background-color: #101318;">
-                        <img src="~/Identity/Images/GymHubLogo.png" alt="Pulse Fitness Club" class="img-fluid p-3" style="max-height: 170px; object-fit: contain;" />
-                        <span class="badge position-absolute top-0 start-0 m-3" style="background-color: rgba(11, 13, 16, 0.85); border: 1px solid rgba(255,255,255,0.15);">
-                            <i class="bi bi-clock me-1" style="color: #ff3b47;"></i> Open 24/7
-                        </span>
-                        <span class="badge position-absolute top-0 end-0 m-3" style="background-color: rgba(11, 13, 16, 0.85); border: 1px solid rgba(229, 9, 20, 0.4);">
-                            <i class="bi bi-star-fill text-warning me-1"></i> 4.7 (28)
-                        </span>
-                    </div>
-                    <div class="card-body d-flex flex-column p-4">
-                        <h5 class="card-title text-light fw-bold mb-1">Pulse Fitness Club</h5>
-                        <p class="text-secondary small mb-2">
-                            <i class="bi bi-geo-alt-fill me-1" style="color: #e50914;"></i> Cairo - Maadi
-                        </p>
-                        <p class="text-secondary small flex-grow-1 mb-3">
-                            Functional training, yoga studio, and full nutrition &amp; supplement store.
-                        </p>
-                        <div class="d-flex justify-content-between align-items-center border-top border-secondary border-opacity-25 pt-3">
-                            <div>
-                                <small class="text-secondary d-block">Starting from</small>
-                                <span class="fw-bold text-light">850 EGP</span>
-                            </div>
-                            <a asp-area="Identity" asp-controller="Account" asp-action="Login" class="btn gymhub-btn-primary btn-sm px-3 py-2">
-                                Subscribe Now
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Card 3 -->
-            <div class="col">
-                <div class="card h-100 rounded-4 overflow-hidden" style="background-color: #14171d; border: 1px solid rgba(255,255,255,0.08);">
-                    <div class="position-relative d-flex align-items-center justify-content-center" style="height: 200px; background-color: #101318;">
-                        <img src="~/Identity/Images/GymHubLogo.png" alt="Titan Arena" class="img-fluid p-3" style="max-height: 170px; object-fit: contain;" />
-                        <span class="badge position-absolute top-0 start-0 m-3" style="background-color: rgba(11, 13, 16, 0.85); border: 1px solid rgba(255,255,255,0.15);">
-                            <i class="bi bi-clock me-1" style="color: #ff3b47;"></i> Open 24/7
-                        </span>
-                        <span class="badge position-absolute top-0 end-0 m-3" style="background-color: rgba(11, 13, 16, 0.85); border: 1px solid rgba(229, 9, 20, 0.4);">
-                            <i class="bi bi-star-fill text-warning me-1"></i> 4.8 (19)
-                        </span>
-                    </div>
-                    <div class="card-body d-flex flex-column p-4">
-                        <h5 class="card-title text-light fw-bold mb-1">Titan Arena</h5>
-                        <p class="text-secondary small mb-2">
-                            <i class="bi bi-geo-alt-fill me-1" style="color: #e50914;"></i> Giza - Dokki
-                        </p>
-                        <p class="text-secondary small flex-grow-1 mb-3">
-                            Strength training, marathon prep, and flexible monthly &amp; yearly plans.
-                        </p>
-                        <div class="d-flex justify-content-between align-items-center border-top border-secondary border-opacity-25 pt-3">
-                            <div>
-                                <small class="text-secondary d-block">Starting from</small>
-                                <span class="fw-bold text-light">500 EGP</span>
-                            </div>
-                            <a asp-area="Identity" asp-controller="Account" asp-action="Login" class="btn gymhub-btn-primary btn-sm px-3 py-2">
-                                Subscribe Now
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-        </div>
-        <!-- Modern Pagination (UI Only) -->
-        <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-3 mt-5 pt-4 border-top border-secondary border-opacity-25">
-            <div class="text-secondary small">
-                Showing <span class="text-light fw-semibold">1–6</span> of <span class="text-light fw-semibold">18</span> gyms
-            </div>
-
-            <nav aria-label="Gyms pagination">
-                <ul class="pagination gymhub-pagination-modern mb-0">
-                    <li class="page-item disabled">
-                        <a class="page-link px-3" href="#" tabindex="-1" aria-disabled="true">
-                            <i class="bi bi-arrow-left me-1"></i> Previous
-                        </a>
-                    </li>
-
-                    <li class="page-item active" aria-current="page">
-                        <a class="page-link" href="#">1</a>
-                    </li>
-                    <li class="page-item">
-                        <a class="page-link" href="#">2</a>
-                    </li>
-                    <li class="page-item">
-                        <a class="page-link" href="#">3</a>
-                    </li>
-                    <li class="page-item disabled">
-                        <span class="page-link px-2">...</span>
-                    </li>
-                    <li class="page-item">
-                        <a class="page-link" href="#">6</a>
-                    </li>
-
-                    <li class="page-item">
-                        <a class="page-link px-3" href="#">
-                            Next <i class="bi bi-arrow-right ms-1"></i>
-                        </a>
-                    </li>
-                </ul>
-            </nav>
-        </div>
+        }
     </div>
 </section>

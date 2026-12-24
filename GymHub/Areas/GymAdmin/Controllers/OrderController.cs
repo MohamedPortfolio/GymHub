@@ -1,4 +1,5 @@
 ﻿using GymHub.ViewModel.GymAdmin;
+using GymHub.ViewModel.SuperAdmin;
 
 namespace GymHub.Areas.GymAdmin.Controllers
 {
@@ -6,6 +7,8 @@ namespace GymHub.Areas.GymAdmin.Controllers
     [Authorize(Roles = CD.GYM_ADMIN)]
     public class OrderController : Controller
     {
+        private const int DefaultPageSize = 10;
+
         private readonly IRepository<Order> _orderRepository;
         private readonly IRepository<Gym> _gymRepository;
         private readonly UserManager<ApplicationUser> _userManager;
@@ -30,33 +33,61 @@ namespace GymHub.Areas.GymAdmin.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(int page = 1, int pageSize = DefaultPageSize)
         {
+            if (page < 1) page = 1;
+            if (pageSize < 5 || pageSize > 100) pageSize = DefaultPageSize;
+
             var gym = await GetCurrentGymAsync();
             if (gym == null)
             {
                 TempData["Error"] = "No gym is assigned to your account.";
-                return View(new List<OrderVM>());
+                return View(new PagedResult<OrderVM> { Page = page, PageSize = pageSize });
             }
 
-            var orders = await _orderRepository.GetListAsync(
-                o => o.GymId == gym.Id,
-                includes: [o => o.Customer]);
-
-            var orderVM = orders
+            var query = _orderRepository.Query(isTracked: false)
+                .Include(o => o.Customer)
+                .Where(o => o.GymId == gym.Id)
                 .OrderByDescending(o => o.OrderDate)
-                .Select(o => new OrderVM
-                {
-                    Id = o.Id,
-                    OrderDate = o.OrderDate,
-                    TotalPrice = o.TotalPrice,
-                    PaymentMethod = o.PaymentMethod,
-                    Status = o.Status,
-                    CustomerId = o.CustomerId,
-                    CustomerName = o.Customer != null ? $"{o.Customer.FName} {o.Customer.LName}" : "Not Found"
-                }).ToList();
+                .ThenByDescending(o => o.Id);
 
-            return View(orderVM);
+            var totalCount = await query.CountAsync();
+            var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+            if (totalPages > 0 && page > totalPages) page = totalPages;
+
+            var orders = await query
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            var items = orders.Select(o => new OrderVM
+            {
+                Id = o.Id,
+                OrderDate = o.OrderDate,
+                TotalPrice = o.TotalPrice,
+                PaymentMethod = o.PaymentMethod,
+                Status = o.Status,
+                CustomerId = o.CustomerId,
+                CustomerName = o.Customer != null ? $"{o.Customer.FName} {o.Customer.LName}" : "Not Found"
+            }).ToList();
+
+            ViewBag.Pager = new PagerVM
+            {
+                Page = page,
+                PageSize = pageSize,
+                TotalCount = totalCount,
+                Area = CD.GYMADMIN_AREA,
+                Controller = "Order",
+                Action = "Index"
+            };
+
+            return View(new PagedResult<OrderVM>
+            {
+                Items = items,
+                Page = page,
+                PageSize = pageSize,
+                TotalCount = totalCount
+            });
         }
 
         [HttpPost]

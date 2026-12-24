@@ -89,7 +89,7 @@
             if (file) {
                 if (!file.type.startsWith("image/")) {
                     this.value = "";
-                    alert("Please select a valid image.");
+                    window.gymhubSwal("Invalid image", "Please select a valid image.", "error");
                     return;
                 }
                 if (selectedImageUrl) URL.revokeObjectURL(selectedImageUrl);

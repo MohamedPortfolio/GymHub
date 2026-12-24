@@ -1,4 +1,5 @@
 using GymHub.ViewModel.GymAdmin;
+using GymHub.ViewModel.SuperAdmin;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace GymHub.Areas.GymAdmin.Controllers
@@ -7,24 +8,34 @@ namespace GymHub.Areas.GymAdmin.Controllers
     [Authorize(Roles = CD.GYM_ADMIN)]
     public class CoachController : Controller
     {
+        private const int DefaultPageSize = 10;
+
         private readonly IRepository<Coach> _coachRepository;
         private readonly IRepository<Section> _sectionRepository;
         private readonly IRepository<Gym> _gymRepository;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly ILogger<CoachController> _logger;
+        private readonly IWebHostEnvironment _environment;
 
         public CoachController(
             IRepository<Coach> coachRepository,
             IRepository<Section> sectionRepository,
             IRepository<Gym> gymRepository,
-            UserManager<ApplicationUser> userManager)
+            UserManager<ApplicationUser> userManager,
+            ILogger<CoachController> logger,
+            IWebHostEnvironment environment)
         {
             _coachRepository = coachRepository;
             _sectionRepository = sectionRepository;
             _gymRepository = gymRepository;
             _userManager = userManager;
+            _logger = logger;
+            _environment = environment;
         }
 
-        //الميثورد اللي بتجيب الجيم للجيم ادمن 
+        private string CoachImagesFolder =>
+            Path.Combine(_environment.WebRootPath, "GymAdmin", "Images", "Coach");
+
         private async Task<Gym?> GetCurrentGymAsync()
         {
             var userId = _userManager.GetUserId(User);
@@ -34,7 +45,6 @@ namespace GymHub.Areas.GymAdmin.Controllers
             return await _gymRepository.GetOneAsync(g => g.AdminUserId == userId);
         }
 
-        //الميثورد اللي بتجيب السيكشن للجيم ادمن 
         private async Task<List<SelectListItem>> GetSectionsAsync(int gymId, int? selectedSectionId = null)
         {
             var sections = await _sectionRepository.GetListAsync(s => s.GymId == gymId);
@@ -47,20 +57,33 @@ namespace GymHub.Areas.GymAdmin.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(int page = 1, int pageSize = DefaultPageSize)
         {
+            if (page < 1) page = 1;
+            if (pageSize < 5 || pageSize > 100) pageSize = DefaultPageSize;
+
             var gym = await GetCurrentGymAsync();
             if (gym == null)
             {
                 TempData["Error"] = "No gym is assigned to your account.";
-                return View(new List<CoachVM>());
+                return View(new PagedResult<CoachVM> { Page = page, PageSize = pageSize });
             }
 
-            var coaches = await _coachRepository.GetListAsync(
-                c => c.Section.GymId == gym.Id,
-                includes: [c => c.Section]);
+            var query = _coachRepository.Query(isTracked: false)
+                .Include(c => c.Section)
+                .Where(c => c.Section.GymId == gym.Id)
+                .OrderBy(c => c.Id);
 
-            var coachVM = coaches.Select(c => new CoachVM
+            var totalCount = await query.CountAsync();
+            var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+            if (totalPages > 0 && page > totalPages) page = totalPages;
+
+            var coaches = await query
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            var items = coaches.Select(c => new CoachVM
             {
                 Id = c.Id,
                 FName = c.FName,
@@ -73,7 +96,23 @@ namespace GymHub.Areas.GymAdmin.Controllers
                 SectionName = c.Section != null ? c.Section.Name : "Not Found"
             }).ToList();
 
-            return View(coachVM);
+            ViewBag.Pager = new PagerVM
+            {
+                Page = page,
+                PageSize = pageSize,
+                TotalCount = totalCount,
+                Area = CD.GYMADMIN_AREA,
+                Controller = "Coach",
+                Action = "Index"
+            };
+
+            return View(new PagedResult<CoachVM>
+            {
+                Items = items,
+                Page = page,
+                PageSize = pageSize,
+                TotalCount = totalCount
+            });
         }
 
         [HttpGet]
@@ -109,24 +148,33 @@ namespace GymHub.Areas.GymAdmin.Controllers
                 ModelState.AddModelError("SectionId", "Please select an existing Section.");
             }
 
+            if (!ImageUploadHelper.TryValidate(coachVM.ImageFile, out var imageError))
+            {
+                ModelState.AddModelError(nameof(coachVM.ImageFile), imageError);
+            }
+
             if (!ModelState.IsValid)
             {
                 coachVM.Sections = await GetSectionsAsync(gym.Id, coachVM.SectionId);
                 return View(coachVM);
             }
 
-            string imageName = "Default.png";
-
-            if (coachVM.ImageFile != null && coachVM.ImageFile.Length > 0)
+            string imageName = ImageUploadHelper.DefaultImageName;
+            string? savedImageName = null;
+            if (coachVM.ImageFile is not null && coachVM.ImageFile.Length > 0)
             {
-                var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "GymAdmin", "Images", "Coach");
-                Directory.CreateDirectory(uploadsFolder);
-
-                imageName = $"{Guid.NewGuid()}{Path.GetExtension(coachVM.ImageFile.FileName)}";
-                var imagePath = Path.Combine(uploadsFolder, imageName);
-
-                await using var fileStream = new FileStream(imagePath, FileMode.Create);
-                await coachVM.ImageFile.CopyToAsync(fileStream);
+                try
+                {
+                    savedImageName = await ImageUploadHelper.SaveAsync(coachVM.ImageFile, CoachImagesFolder);
+                    imageName = savedImageName;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Failed to save coach image.");
+                    ModelState.AddModelError(nameof(coachVM.ImageFile), "Unable to save the uploaded image. Please try again.");
+                    coachVM.Sections = await GetSectionsAsync(gym.Id, coachVM.SectionId);
+                    return View(coachVM);
+                }
             }
 
             var coach = new Coach
@@ -140,8 +188,19 @@ namespace GymHub.Areas.GymAdmin.Controllers
                 SectionId = coachVM.SectionId
             };
 
-            await _coachRepository.AddAsync(coach);
-            await _coachRepository.CommitAsync();
+            try
+            {
+                await _coachRepository.AddAsync(coach);
+                await _coachRepository.CommitAsync();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to create coach.");
+                ImageUploadHelper.Delete(CoachImagesFolder, savedImageName);
+                ModelState.AddModelError(string.Empty, "Failed to create coach. Please try again.");
+                coachVM.Sections = await GetSectionsAsync(gym.Id, coachVM.SectionId);
+                return View(coachVM);
+            }
 
             TempData["Successful"] = "Coach Created Successfully";
             return RedirectToAction(nameof(Index));
@@ -198,6 +257,11 @@ namespace GymHub.Areas.GymAdmin.Controllers
                 ModelState.AddModelError("SectionId", "Please select an existing Section.");
             }
 
+            if (!ImageUploadHelper.TryValidate(coachVM.ImageFile, out var imageError))
+            {
+                ModelState.AddModelError(nameof(coachVM.ImageFile), imageError);
+            }
+
             if (!ModelState.IsValid)
             {
                 coachVM.Sections = await GetSectionsAsync(gym.Id, coachVM.SectionId);
@@ -224,30 +288,40 @@ namespace GymHub.Areas.GymAdmin.Controllers
             string? newImageName = null;
             string? oldImageName = coach.MainImage;
 
-            if (coachVM.ImageFile != null && coachVM.ImageFile.Length > 0)
+            if (coachVM.ImageFile is not null && coachVM.ImageFile.Length > 0)
             {
-                var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "GymAdmin", "Images", "Coach");
-                Directory.CreateDirectory(uploadsFolder);
-
-                newImageName = $"{Guid.NewGuid()}{Path.GetExtension(coachVM.ImageFile.FileName)}";
-                var imagePath = Path.Combine(uploadsFolder, newImageName);
-
-                await using var fileStream = new FileStream(imagePath, FileMode.Create);
-                await coachVM.ImageFile.CopyToAsync(fileStream);
+                try
+                {
+                    newImageName = await ImageUploadHelper.SaveAsync(coachVM.ImageFile, CoachImagesFolder);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Failed to save coach image for coach {CoachId}.", coachVM.Id);
+                    ModelState.AddModelError(nameof(coachVM.ImageFile), "Unable to save the uploaded image. Please try again.");
+                    coachVM.Sections = await GetSectionsAsync(gym.Id, coachVM.SectionId);
+                    return View(coachVM);
+                }
 
                 coach.MainImage = newImageName;
             }
 
-            _coachRepository.Update(coach);
-            await _coachRepository.CommitAsync();
-
-            if (newImageName != null && !string.IsNullOrEmpty(oldImageName) && !oldImageName.Equals("Default.png", StringComparison.OrdinalIgnoreCase))
+            try
             {
-                var oldImagePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "GymAdmin", "Images", "Coach", Path.GetFileName(oldImageName));
-                if (System.IO.File.Exists(oldImagePath))
-                {
-                    System.IO.File.Delete(oldImagePath);
-                }
+                _coachRepository.Update(coach);
+                await _coachRepository.CommitAsync();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to update coach {CoachId}.", coachVM.Id);
+                ImageUploadHelper.Delete(CoachImagesFolder, newImageName);
+                ModelState.AddModelError(string.Empty, "Failed to update coach. Please try again.");
+                coachVM.Sections = await GetSectionsAsync(gym.Id, coachVM.SectionId);
+                return View(coachVM);
+            }
+
+            if (newImageName != null)
+            {
+                ImageUploadHelper.Delete(CoachImagesFolder, oldImageName);
             }
 
             TempData["Successful"] = "Coach Updated Successfully";
@@ -287,14 +361,7 @@ namespace GymHub.Areas.GymAdmin.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            if (!string.IsNullOrEmpty(imageName) && !imageName.Equals("Default.png", StringComparison.OrdinalIgnoreCase))
-            {
-                var imagePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "GymAdmin", "Images", "Coach", Path.GetFileName(imageName));
-                if (System.IO.File.Exists(imagePath))
-                {
-                    System.IO.File.Delete(imagePath);
-                }
-            }
+            ImageUploadHelper.Delete(CoachImagesFolder, imageName);
 
             TempData["Successful"] = "Coach Deleted Successfully";
             return RedirectToAction(nameof(Index));

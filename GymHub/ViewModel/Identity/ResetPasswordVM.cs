@@ -10,9 +10,8 @@
         [DataType(DataType.Password), Compare(nameof(NewPassword))]
         public string ConfirmPassword { get; set; } = string.Empty;
 
+        // Opaque one-time ticket referencing the reset token stored server-side.
         [Required]
-        public string UserId { get; set; } = string.Empty;
-        [Required]
-        public string Token { get; set; } = string.Empty;
+        public string Ticket { get; set; } = string.Empty;
     }
 }

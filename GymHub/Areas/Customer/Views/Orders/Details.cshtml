@@ -1,0 +1,238 @@
+@model GymHub.ViewModel.Customer.OrderDetailsVM
+
+@{
+    ViewData["Title"] = $"Order #{Model.Id}";
+}
+
+<section class="py-5" style="background: radial-gradient(circle at top right, rgba(229, 9, 20, 0.12), transparent 45%), #0b0d10;">
+    <div class="container">
+
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
+            <div>
+                <span class="text-uppercase fw-semibold small gymhub-eyebrow">Order Details</span>
+                <h1 class="h3 fw-bold text-light mb-1 mt-1">Order #@Model.Id</h1>
+                <p class="text-secondary small mb-0">
+                    Placed on @Model.OrderDate.ToString("yyyy-MM-dd HH:mm") • @Model.GymName
+                </p>
+            </div>
+            <a asp-area="Customer" asp-controller="Orders" asp-action="Index" class="btn gymhub-btn-outline px-4">
+                <i class="bi bi-arrow-left me-1"></i> Back to Orders
+            </a>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-8">
+
+                @if (Model.Subscription != null)
+                {
+                    <div class="card rounded-4 mb-4" style="background-color: #14171d; border: 1px solid rgba(229, 9, 20, 0.25);">
+                        <div class="card-body p-4">
+                            <div class="d-flex flex-column flex-sm-row justify-content-between gap-3">
+                                <div>
+                                    <span class="badge mb-2" style="background-color: rgba(229, 9, 20, 0.16); border: 1px solid rgba(229, 9, 20, 0.4); color: #ffb3b8;">
+                                        <i class="bi bi-card-checklist me-1"></i> Membership Package
+                                    </span>
+                                    <h5 class="fw-bold text-light mb-1">@Model.Subscription.PackageTitle</h5>
+                                    <p class="text-secondary small mb-0">
+                                        @if (!string.IsNullOrWhiteSpace(Model.Subscription.SectionName))
+                                        {
+                                            <span>@Model.Subscription.SectionName <span class="mx-1">•</span></span>
+                                        }
+                                        @Model.Subscription.StartDate.ToString("yyyy-MM-dd") — @Model.Subscription.EndDate.ToString("yyyy-MM-dd")
+                                    </p>
+                                </div>
+                                <div class="text-sm-end">
+                                    <div class="fs-5 fw-bold" style="color: #ff3b47;">@Model.Subscription.Price.ToString("N2") EGP</div>
+                                    @if (!Model.Subscription.Status)
+                                    {
+                                        <span class="badge bg-secondary bg-opacity-25 text-secondary border border-secondary border-opacity-25 mt-1">Cancelled</span>
+                                    }
+                                    else if (Model.Subscription.EndDate < DateTime.UtcNow)
+                                    {
+                                        <span class="badge bg-warning bg-opacity-25 text-warning border border-warning border-opacity-25 mt-1">Expired</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-25 mt-1">Active</span>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+
+                @if (Model.CoachSubscriptions.Any())
+                {
+                    foreach (var coachSub in Model.CoachSubscriptions)
+                    {
+                        <div class="card rounded-4 mb-4" style="background-color: #14171d; border: 1px solid rgba(229, 9, 20, 0.25);">
+                            <div class="card-body p-4">
+                                <div class="d-flex flex-column flex-sm-row justify-content-between gap-3">
+                                    <div>
+                                        <span class="badge mb-2" style="background-color: rgba(229, 9, 20, 0.16); border: 1px solid rgba(229, 9, 20, 0.4); color: #ffb3b8;">
+                                            <i class="bi bi-person-badge me-1"></i> Personal Coach
+                                        </span>
+                                        <h5 class="fw-bold text-light mb-1">@coachSub.CoachName</h5>
+                                        <p class="text-secondary small mb-0">
+                                            @if (!string.IsNullOrWhiteSpace(coachSub.SectionName))
+                                            {
+                                                <span>@coachSub.SectionName <span class="mx-1">|</span></span>
+                                            }
+                                            @coachSub.StartDate.ToString("yyyy-MM-dd") - @coachSub.EndDate.ToString("yyyy-MM-dd")
+                                        </p>
+                                    </div>
+                                    <div class="text-sm-end">
+                                        <div class="fs-5 fw-bold" style="color: #ff3b47;">@coachSub.Price.ToString("N2") EGP</div>
+                                        @if (!coachSub.Status)
+                                        {
+                                            <span class="badge bg-secondary bg-opacity-25 text-secondary border border-secondary border-opacity-25 mt-1">Pending / Cancelled</span>
+                                        }
+                                        else if (coachSub.EndDate < DateTime.UtcNow)
+                                        {
+                                            <span class="badge bg-warning bg-opacity-25 text-warning border border-warning border-opacity-25 mt-1">Expired</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-25 mt-1">Active</span>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                }
+
+                @if (Model.Products.Any())
+                {
+                    <div class="card rounded-4 mb-4" style="background-color: #14171d; border: 1px solid rgba(255,255,255,0.08);">
+                        <div class="card-body p-4">
+                            <h5 class="fw-bold text-light mb-3"><i class="bi bi-bag me-2" style="color: #ff3b47;"></i>Products</h5>
+                            <div class="table-responsive">
+                                <table class="table table-dark align-middle mb-0" style="background-color: transparent;">
+                                    <thead>
+                                        <tr class="text-secondary small border-bottom border-secondary border-opacity-25">
+                                            <th>Product</th>
+                                            <th>Size</th>
+                                            <th>Color</th>
+                                            <th class="text-center">Qty</th>
+                                            <th class="text-end">Unit Price</th>
+                                            <th class="text-end">Line Total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var item in Model.Products)
+                                        {
+                                            <tr class="border-bottom border-secondary border-opacity-10">
+                                                <td>
+                                                    <div class="d-flex align-items-center gap-3">
+                                                        <img src="~/GymAdmin/Images/Product/@(string.IsNullOrWhiteSpace(item.MainImage) ? "Default.png" : item.MainImage)"
+                                                             alt="@item.Name"
+                                                             class="rounded-2"
+                                                             style="width: 48px; height: 48px; object-fit: cover; border: 1px solid rgba(255,255,255,0.12);" />
+                                                        <span class="fw-semibold text-light">@item.Name</span>
+                                                    </div>
+                                                </td>
+                                                <td class="text-secondary">@(string.IsNullOrWhiteSpace(item.Size) ? "-" : item.Size)</td>
+                                                <td class="text-secondary">@(string.IsNullOrWhiteSpace(item.Color) ? "-" : item.Color)</td>
+                                                <td class="text-light text-center">@item.Quantity</td>
+                                                <td class="text-secondary text-end">@item.UnitPrice.ToString("N2") EGP</td>
+                                                <td class="text-light text-end fw-semibold">@item.LineTotal.ToString("N2") EGP</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card rounded-4" style="background-color: #14171d; border: 1px solid rgba(229, 9, 20, 0.25);">
+                    <div class="card-body p-4">
+                        <h5 class="fw-bold text-light mb-3">Order Summary</h5>
+
+                        <div class="d-flex justify-content-between small mb-2">
+                            <span class="text-secondary">Order number</span>
+                            <span class="text-light">#@Model.Id</span>
+                        </div>
+                        <div class="d-flex justify-content-between small mb-2">
+                            <span class="text-secondary">Gym</span>
+                            <span class="text-light">@Model.GymName</span>
+                        </div>
+                        <div class="d-flex justify-content-between small mb-2">
+                            <span class="text-secondary">Date</span>
+                            <span class="text-light">@Model.OrderDate.ToString("yyyy-MM-dd HH:mm")</span>
+                        </div>
+                        <div class="d-flex justify-content-between small mb-2">
+                            <span class="text-secondary">Payment method</span>
+                            <span class="text-light">
+                                @(Model.PaymentMethod switch
+                                {
+                                    PaymentMethod.Cash => "Cash at the gym",
+                                    PaymentMethod.CreditCard => "Visa / Card (Stripe)",
+                                    _ => Model.PaymentMethod.ToString()
+                                })
+                            </span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center small mb-3">
+                            <span class="text-secondary">Status</span>
+                            @if (Model.Status)
+                            {
+                                <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-25">Completed</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-warning bg-opacity-25 text-warning border border-warning border-opacity-25">Pending</span>
+                            }
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center border-top border-secondary border-opacity-25 pt-3 mb-3">
+                            <span class="text-light fw-semibold">Total</span>
+                            <span class="fs-4 fw-bold" style="color: #ff3b47;">@Model.TotalPrice.ToString("N2") <span class="small text-secondary fw-normal">EGP</span></span>
+                        </div>
+
+                        @if (!Model.Status)
+                        {
+                            <div class="d-flex align-items-start gap-2 small text-secondary mb-3">
+                                <i class="bi bi-hourglass-split mt-1 text-warning"></i>
+                                <div>
+                                    @if (Model.PaymentMethod == PaymentMethod.CreditCard)
+                                    {
+                                        <span>This card payment has not been completed yet. Return to your cart to finish paying with Visa.</span>
+                                    }
+                                    else
+                                    {
+                                        <span>Your order is waiting for the gym to confirm it. Pay in cash at the gym on your first visit.</span>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(Model.GymEmail))
+                                    {
+                                        <div class="mt-1">Questions? Contact the gym at <span class="text-light">@Model.GymEmail</span>.</div>
+                                    }
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="d-flex align-items-start gap-2 small text-secondary mb-3">
+                                <i class="bi bi-check-circle-fill mt-1 text-success"></i>
+                                <div>
+                                    @(Model.PaymentMethod == PaymentMethod.CreditCard
+                                        ? "Payment received via Visa / card. Your order is confirmed and your subscriptions are active. Enjoy your workout!"
+                                        : "This order has been confirmed by the gym. Enjoy your workout!")
+                                </div>
+                            </div>
+                        }
+
+                        <a asp-area="Customer" asp-controller="Orders" asp-action="Index" class="btn gymhub-btn-outline w-100">
+                            <i class="bi bi-receipt me-1"></i> All Orders
+                        </a>
+                        <a asp-area="Customer" asp-controller="Subscriptions" asp-action="Index" class="btn gymhub-btn-primary w-100 mt-2">
+                            <i class="bi bi-calendar-check me-1"></i> My Subscriptions
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

@@ -1,4 +1,5 @@
 using GymHub.ViewModel.GymAdmin;
+using GymHub.ViewModel.SuperAdmin;
 
 namespace GymHub.Areas.GymAdmin.Controllers
 {
@@ -6,19 +7,30 @@ namespace GymHub.Areas.GymAdmin.Controllers
     [Authorize(Roles = CD.GYM_ADMIN)]
     public class SectionController : Controller
     {
+        private const int DefaultPageSize = 10;
+
         private readonly IRepository<Section> _sectionRepository;
         private readonly IRepository<Gym> _gymRepository;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly ILogger<SectionController> _logger;
+        private readonly IWebHostEnvironment _environment;
 
         public SectionController(
             IRepository<Section> sectionRepository,
             IRepository<Gym> gymRepository,
-            UserManager<ApplicationUser> userManager)
+            UserManager<ApplicationUser> userManager,
+            ILogger<SectionController> logger,
+            IWebHostEnvironment environment)
         {
             _sectionRepository = sectionRepository;
             _gymRepository = gymRepository;
             _userManager = userManager;
+            _logger = logger;
+            _environment = environment;
         }
+
+        private string SectionImagesFolder =>
+            Path.Combine(_environment.WebRootPath, "GymAdmin", "Images", "Section");
 
         private async Task<Gym?> GetCurrentGymAsync()
         {
@@ -30,18 +42,32 @@ namespace GymHub.Areas.GymAdmin.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(int page = 1, int pageSize = DefaultPageSize)
         {
+            if (page < 1) page = 1;
+            if (pageSize < 5 || pageSize > 100) pageSize = DefaultPageSize;
+
             var gym = await GetCurrentGymAsync();
             if (gym == null)
             {
                 TempData["Error"] = "No gym is assigned to your account.";
-                return View(new List<SectionVM>());
+                return View(new PagedResult<SectionVM> { Page = page, PageSize = pageSize });
             }
 
-            var sections = await _sectionRepository.GetListAsync(s => s.GymId == gym.Id);
+            var query = _sectionRepository.Query(isTracked: false)
+                .Where(s => s.GymId == gym.Id)
+                .OrderBy(s => s.Id);
 
-            var sectionVM = sections.Select(s => new SectionVM
+            var totalCount = await query.CountAsync();
+            var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+            if (totalPages > 0 && page > totalPages) page = totalPages;
+
+            var sections = await query
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            var items = sections.Select(s => new SectionVM
             {
                 Id = s.Id,
                 Name = s.Name,
@@ -49,7 +75,23 @@ namespace GymHub.Areas.GymAdmin.Controllers
                 MainImage = s.MainImage
             }).ToList();
 
-            return View(sectionVM);
+            ViewBag.Pager = new PagerVM
+            {
+                Page = page,
+                PageSize = pageSize,
+                TotalCount = totalCount,
+                Area = CD.GYMADMIN_AREA,
+                Controller = "Section",
+                Action = "Index"
+            };
+
+            return View(new PagedResult<SectionVM>
+            {
+                Items = items,
+                Page = page,
+                PageSize = pageSize,
+                TotalCount = totalCount
+            });
         }
 
         [HttpGet]
@@ -75,23 +117,30 @@ namespace GymHub.Areas.GymAdmin.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
+            if (!ImageUploadHelper.TryValidate(sectionVM.ImageFile, out var imageError))
+                ModelState.AddModelError(nameof(sectionVM.ImageFile), imageError);
+
             if (!ModelState.IsValid)
             {
                 return View(sectionVM);
             }
 
-            string imageName = "Default.png";
+            string imageName = ImageUploadHelper.DefaultImageName;
+            string? savedImageName = null;
 
-            if (sectionVM.ImageFile != null && sectionVM.ImageFile.Length > 0)
+            if (sectionVM.ImageFile is not null && sectionVM.ImageFile.Length > 0)
             {
-                var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "GymAdmin", "Images", "Section");
-                Directory.CreateDirectory(uploadsFolder);
-
-                imageName = $"{Guid.NewGuid()}{Path.GetExtension(sectionVM.ImageFile.FileName)}";
-                var imagePath = Path.Combine(uploadsFolder, imageName);
-
-                await using var fileStream = new FileStream(imagePath, FileMode.Create);
-                await sectionVM.ImageFile.CopyToAsync(fileStream);
+                try
+                {
+                    savedImageName = await ImageUploadHelper.SaveAsync(sectionVM.ImageFile, SectionImagesFolder);
+                    imageName = savedImageName;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Failed to save section image.");
+                    ModelState.AddModelError(nameof(sectionVM.ImageFile), "Unable to save the uploaded image. Please try again.");
+                    return View(sectionVM);
+                }
             }
 
             var section = new Section
@@ -102,8 +151,18 @@ namespace GymHub.Areas.GymAdmin.Controllers
                 GymId = gym.Id
             };
 
-            await _sectionRepository.AddAsync(section);
-            await _sectionRepository.CommitAsync();
+            try
+            {
+                await _sectionRepository.AddAsync(section);
+                await _sectionRepository.CommitAsync();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to create section.");
+                ImageUploadHelper.Delete(SectionImagesFolder, savedImageName);
+                ModelState.AddModelError(string.Empty, "Failed to create section. Please try again.");
+                return View(sectionVM);
+            }
 
             TempData["Successful"] = "Section Created Successfully";
             return RedirectToAction(nameof(Index));
@@ -147,6 +206,9 @@ namespace GymHub.Areas.GymAdmin.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
+            if (!ImageUploadHelper.TryValidate(sectionVM.ImageFile, out var imageError))
+                ModelState.AddModelError(nameof(sectionVM.ImageFile), imageError);
+
             if (!ModelState.IsValid)
             {
                 return View(sectionVM);
@@ -165,30 +227,38 @@ namespace GymHub.Areas.GymAdmin.Controllers
             string? newImageName = null;
             string? oldImageName = section.MainImage;
 
-            if (sectionVM.ImageFile != null && sectionVM.ImageFile.Length > 0)
+            if (sectionVM.ImageFile is not null && sectionVM.ImageFile.Length > 0)
             {
-                var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "GymAdmin", "Images", "Section");
-                Directory.CreateDirectory(uploadsFolder);
-
-                newImageName = $"{Guid.NewGuid()}{Path.GetExtension(sectionVM.ImageFile.FileName)}";
-                var imagePath = Path.Combine(uploadsFolder, newImageName);
-
-                await using var fileStream = new FileStream(imagePath, FileMode.Create);
-                await sectionVM.ImageFile.CopyToAsync(fileStream);
+                try
+                {
+                    newImageName = await ImageUploadHelper.SaveAsync(sectionVM.ImageFile, SectionImagesFolder);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Failed to save section image for section {SectionId}.", sectionVM.Id);
+                    ModelState.AddModelError(nameof(sectionVM.ImageFile), "Unable to save the uploaded image. Please try again.");
+                    return View(sectionVM);
+                }
 
                 section.MainImage = newImageName;
             }
 
-            _sectionRepository.Update(section);
-            await _sectionRepository.CommitAsync();
-
-            if (newImageName != null && !string.IsNullOrEmpty(oldImageName) && !oldImageName.Equals("Default.png", StringComparison.OrdinalIgnoreCase))
+            try
             {
-                var oldImagePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "GymAdmin", "Images", "Section", Path.GetFileName(oldImageName));
-                if (System.IO.File.Exists(oldImagePath))
-                {
-                    System.IO.File.Delete(oldImagePath);
-                }
+                _sectionRepository.Update(section);
+                await _sectionRepository.CommitAsync();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to update section {SectionId}.", sectionVM.Id);
+                ImageUploadHelper.Delete(SectionImagesFolder, newImageName);
+                ModelState.AddModelError(string.Empty, "Failed to update section. Please try again.");
+                return View(sectionVM);
+            }
+
+            if (newImageName != null)
+            {
+                ImageUploadHelper.Delete(SectionImagesFolder, oldImageName);
             }
 
             TempData["Successful"] = "Section Updated Successfully";
@@ -225,14 +295,7 @@ namespace GymHub.Areas.GymAdmin.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            if (!string.IsNullOrEmpty(imageName) && !imageName.Equals("Default.png", StringComparison.OrdinalIgnoreCase))
-            {
-                var imagePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "GymAdmin", "Images", "Section", Path.GetFileName(imageName));
-                if (System.IO.File.Exists(imagePath))
-                {
-                    System.IO.File.Delete(imagePath);
-                }
-            }
+            ImageUploadHelper.Delete(SectionImagesFolder, imageName);
 
             TempData["Successful"] = "Section Deleted Successfully";
             return RedirectToAction(nameof(Index));

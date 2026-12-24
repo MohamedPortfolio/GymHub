@@ -1,4 +1,5 @@
 ﻿using GymHub.ViewModel.GymAdmin;
+using GymHub.ViewModel.SuperAdmin;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace GymHub.Areas.GymAdmin.Controllers
@@ -7,25 +8,36 @@ namespace GymHub.Areas.GymAdmin.Controllers
     [Authorize(Roles = CD.GYM_ADMIN)]
     public class ProductController : Controller
     {
+        private const int DefaultPageSize = 10;
+
         private readonly IRepository<Product> _productRepository;
         private readonly IRepository<Category> _categoryRepository;
         private readonly IRepository<Brand> _brandRepository;
         private readonly IRepository<Gym> _gymRepository;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly ILogger<ProductController> _logger;
+        private readonly IWebHostEnvironment _environment;
 
         public ProductController(
             IRepository<Product> productRepository,
             IRepository<Category> categoryRepository,
             IRepository<Brand> brandRepository,
             IRepository<Gym> gymRepository,
-            UserManager<ApplicationUser> userManager)
+            UserManager<ApplicationUser> userManager,
+            ILogger<ProductController> logger,
+            IWebHostEnvironment environment)
         {
             _productRepository = productRepository;
             _categoryRepository = categoryRepository;
             _brandRepository = brandRepository;
             _gymRepository = gymRepository;
             _userManager = userManager;
+            _logger = logger;
+            _environment = environment;
         }
+
+        private string ProductImagesFolder =>
+            Path.Combine(_environment.WebRootPath, "GymAdmin", "Images", "Product");
 
         private async Task<Gym?> GetCurrentGymAsync()
         {
@@ -36,10 +48,10 @@ namespace GymHub.Areas.GymAdmin.Controllers
             return await _gymRepository.GetOneAsync(g => g.AdminUserId == userId);
         }
 
-        private async Task LoadDropdownsAsync(ProductVM productVM)
+        private async Task LoadDropdownsAsync(ProductVM productVM, int gymId)
         {
-            var categories = await _categoryRepository.GetListAsync(c => c.Status);
-            var brands = await _brandRepository.GetListAsync(b => b.Status);
+            var categories = await _categoryRepository.GetListAsync(c => c.Status && c.GymId == gymId);
+            var brands = await _brandRepository.GetListAsync(b => b.Status && b.GymId == gymId);
 
             productVM.Categories = categories.Select(c => new SelectListItem
             {
@@ -57,20 +69,34 @@ namespace GymHub.Areas.GymAdmin.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(int page = 1, int pageSize = DefaultPageSize)
         {
+            if (page < 1) page = 1;
+            if (pageSize < 5 || pageSize > 100) pageSize = DefaultPageSize;
+
             var gym = await GetCurrentGymAsync();
             if (gym == null)
             {
                 TempData["Error"] = "No gym is assigned to your account.";
-                return View(new List<ProductVM>());
+                return View(new PagedResult<ProductVM> { Page = page, PageSize = pageSize });
             }
 
-            var products = await _productRepository.GetListAsync(
-                p => p.GymId == gym.Id,
-                includes: [p => p.Category, p => p.Brand]);
+            var query = _productRepository.Query(isTracked: false)
+                .Include(p => p.Category)
+                .Include(p => p.Brand)
+                .Where(p => p.GymId == gym.Id)
+                .OrderBy(p => p.Id);
 
-            var productVM = products.Select(p => new ProductVM
+            var totalCount = await query.CountAsync();
+            var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+            if (totalPages > 0 && page > totalPages) page = totalPages;
+
+            var products = await query
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            var items = products.Select(p => new ProductVM
             {
                 Id = p.Id,
                 Name = p.Name,
@@ -85,7 +111,23 @@ namespace GymHub.Areas.GymAdmin.Controllers
                 BrandName = p.Brand != null ? p.Brand.Name : "Not Found"
             }).ToList();
 
-            return View(productVM);
+            ViewBag.Pager = new PagerVM
+            {
+                Page = page,
+                PageSize = pageSize,
+                TotalCount = totalCount,
+                Area = CD.GYMADMIN_AREA,
+                Controller = "Product",
+                Action = "Index"
+            };
+
+            return View(new PagedResult<ProductVM>
+            {
+                Items = items,
+                Page = page,
+                PageSize = pageSize,
+                TotalCount = totalCount
+            });
         }
 
         [HttpGet]
@@ -99,7 +141,7 @@ namespace GymHub.Areas.GymAdmin.Controllers
             }
 
             var productVM = new ProductVM();
-            await LoadDropdownsAsync(productVM);
+            await LoadDropdownsAsync(productVM, gym.Id);
             return View(productVM);
         }
 
@@ -113,36 +155,44 @@ namespace GymHub.Areas.GymAdmin.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            if (!await _categoryRepository.AnyAsync(c => c.Id == productVM.CategoryId))
-                ModelState.AddModelError("CategoryId", "Please select an existing Category.");
+            if (!await _categoryRepository.AnyAsync(c => c.Id == productVM.CategoryId && c.GymId == gym.Id))
+                ModelState.AddModelError("CategoryId", "Please select a category that belongs to your gym.");
 
-            if (!await _brandRepository.AnyAsync(b => b.Id == productVM.BrandId))
-                ModelState.AddModelError("BrandId", "Please select an existing Brand.");
+            if (!await _brandRepository.AnyAsync(b => b.Id == productVM.BrandId && b.GymId == gym.Id))
+                ModelState.AddModelError("BrandId", "Please select a brand that belongs to your gym.");
+
+            if (!ImageUploadHelper.TryValidate(productVM.ImageFile, out var imageError))
+                ModelState.AddModelError(nameof(productVM.ImageFile), imageError);
 
             if (!ModelState.IsValid)
             {
-                await LoadDropdownsAsync(productVM);
+                await LoadDropdownsAsync(productVM, gym.Id);
                 return View(productVM);
             }
 
-            string imageName = "Default.png";
+            string imageName = ImageUploadHelper.DefaultImageName;
+            string? savedImageName = null;
 
-            if (productVM.ImageFile != null && productVM.ImageFile.Length > 0)
+            if (productVM.ImageFile is not null && productVM.ImageFile.Length > 0)
             {
-                var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "GymAdmin", "Images", "Product");
-                Directory.CreateDirectory(uploadsFolder);
-
-                imageName = $"{Guid.NewGuid()}{Path.GetExtension(productVM.ImageFile.FileName)}";
-                var imagePath = Path.Combine(uploadsFolder, imageName);
-
-                await using var fileStream = new FileStream(imagePath, FileMode.Create);
-                await productVM.ImageFile.CopyToAsync(fileStream);
+                try
+                {
+                    savedImageName = await ImageUploadHelper.SaveAsync(productVM.ImageFile, ProductImagesFolder);
+                    imageName = savedImageName;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Failed to save product image.");
+                    ModelState.AddModelError(nameof(productVM.ImageFile), "Unable to save the uploaded image. Please try again.");
+                    await LoadDropdownsAsync(productVM, gym.Id);
+                    return View(productVM);
+                }
             }
 
             var product = new Product
             {
                 Name = productVM.Name,
-                Description = productVM.Description,
+                Description = productVM.Description ?? string.Empty,
                 Price = productVM.Price,
                 Stock = productVM.Stock,
                 MainImage = imageName,
@@ -152,8 +202,19 @@ namespace GymHub.Areas.GymAdmin.Controllers
                 GymId = gym.Id
             };
 
-            await _productRepository.AddAsync(product);
-            await _productRepository.CommitAsync();
+            try
+            {
+                await _productRepository.AddAsync(product);
+                await _productRepository.CommitAsync();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to create product.");
+                ImageUploadHelper.Delete(ProductImagesFolder, savedImageName);
+                ModelState.AddModelError(string.Empty, "Failed to create product. Please try again.");
+                await LoadDropdownsAsync(productVM, gym.Id);
+                return View(productVM);
+            }
 
             TempData["Successful"] = "Product Created Successfully";
             return RedirectToAction(nameof(Index));
@@ -189,7 +250,7 @@ namespace GymHub.Areas.GymAdmin.Controllers
                 BrandId = product.BrandId
             };
 
-            await LoadDropdownsAsync(productVM);
+            await LoadDropdownsAsync(productVM, gym.Id);
             return View(productVM);
         }
 
@@ -203,15 +264,18 @@ namespace GymHub.Areas.GymAdmin.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            if (!await _categoryRepository.AnyAsync(c => c.Id == productVM.CategoryId))
-                ModelState.AddModelError("CategoryId", "Please select an existing Category.");
+            if (!await _categoryRepository.AnyAsync(c => c.Id == productVM.CategoryId && c.GymId == gym.Id))
+                ModelState.AddModelError("CategoryId", "Please select a category that belongs to your gym.");
 
-            if (!await _brandRepository.AnyAsync(b => b.Id == productVM.BrandId))
-                ModelState.AddModelError("BrandId", "Please select an existing Brand.");
+            if (!await _brandRepository.AnyAsync(b => b.Id == productVM.BrandId && b.GymId == gym.Id))
+                ModelState.AddModelError("BrandId", "Please select a brand that belongs to your gym.");
+
+            if (!ImageUploadHelper.TryValidate(productVM.ImageFile, out var imageError))
+                ModelState.AddModelError(nameof(productVM.ImageFile), imageError);
 
             if (!ModelState.IsValid)
             {
-                await LoadDropdownsAsync(productVM);
+                await LoadDropdownsAsync(productVM, gym.Id);
                 return View(productVM);
             }
 
@@ -223,7 +287,7 @@ namespace GymHub.Areas.GymAdmin.Controllers
             }
 
             product.Name = productVM.Name;
-            product.Description = productVM.Description;
+            product.Description = productVM.Description ?? string.Empty;
             product.Price = productVM.Price;
             product.Stock = productVM.Stock;
             product.Status = productVM.Status;
@@ -233,30 +297,40 @@ namespace GymHub.Areas.GymAdmin.Controllers
             string? newImageName = null;
             string? oldImageName = product.MainImage;
 
-            if (productVM.ImageFile != null && productVM.ImageFile.Length > 0)
+            if (productVM.ImageFile is not null && productVM.ImageFile.Length > 0)
             {
-                var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "GymAdmin", "Images", "Product");
-                Directory.CreateDirectory(uploadsFolder);
-
-                newImageName = $"{Guid.NewGuid()}{Path.GetExtension(productVM.ImageFile.FileName)}";
-                var imagePath = Path.Combine(uploadsFolder, newImageName);
-
-                await using var fileStream = new FileStream(imagePath, FileMode.Create);
-                await productVM.ImageFile.CopyToAsync(fileStream);
+                try
+                {
+                    newImageName = await ImageUploadHelper.SaveAsync(productVM.ImageFile, ProductImagesFolder);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Failed to save product image for product {ProductId}.", productVM.Id);
+                    ModelState.AddModelError(nameof(productVM.ImageFile), "Unable to save the uploaded image. Please try again.");
+                    await LoadDropdownsAsync(productVM, gym.Id);
+                    return View(productVM);
+                }
 
                 product.MainImage = newImageName;
             }
 
-            _productRepository.Update(product);
-            await _productRepository.CommitAsync();
-
-            if (newImageName != null && !string.IsNullOrEmpty(oldImageName) && !oldImageName.Equals("Default.png", StringComparison.OrdinalIgnoreCase))
+            try
             {
-                var oldImagePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "GymAdmin", "Images", "Product", Path.GetFileName(oldImageName));
-                if (System.IO.File.Exists(oldImagePath))
-                {
-                    System.IO.File.Delete(oldImagePath);
-                }
+                _productRepository.Update(product);
+                await _productRepository.CommitAsync();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to update product {ProductId}.", productVM.Id);
+                ImageUploadHelper.Delete(ProductImagesFolder, newImageName);
+                ModelState.AddModelError(string.Empty, "Failed to update product. Please try again.");
+                await LoadDropdownsAsync(productVM, gym.Id);
+                return View(productVM);
+            }
+
+            if (newImageName != null)
+            {
+                ImageUploadHelper.Delete(ProductImagesFolder, oldImageName);
             }
 
             TempData["Successful"] = "Product Updated Successfully";
@@ -293,14 +367,7 @@ namespace GymHub.Areas.GymAdmin.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            if (!string.IsNullOrEmpty(imageName) && !imageName.Equals("Default.png", StringComparison.OrdinalIgnoreCase))
-            {
-                var imagePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "GymAdmin", "Images", "Product", Path.GetFileName(imageName));
-                if (System.IO.File.Exists(imagePath))
-                {
-                    System.IO.File.Delete(imagePath);
-                }
-            }
+            ImageUploadHelper.Delete(ProductImagesFolder, imageName);
 
             TempData["Successful"] = "Product Deleted Successfully";
             return RedirectToAction(nameof(Index));

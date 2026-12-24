@@ -1,0 +1,215 @@
+@model GymHub.ViewModel.Customer.ProfileVM
+
+@{
+    ViewData["Title"] = "My Profile";
+    var hasPhoto = Model.HasCustomImage;
+    var currentPhotoUrl = Url.Content("~/Customer/Images/Profile/" + (hasPhoto ? Model.MainImage : "Default.png"));
+    var defaultPhotoUrl = Url.Content("~/Customer/Images/Profile/Default.png");
+}
+
+<section class="py-5" style="background: radial-gradient(circle at top right, rgba(229, 9, 20, 0.12), transparent 45%), #0b0d10;">
+    <div class="container">
+
+        <div class="mb-4">
+            <span class="text-uppercase fw-semibold small gymhub-eyebrow">Account</span>
+            <h1 class="h3 fw-bold text-light mb-1 mt-1">My Profile</h1>
+            <p class="text-secondary small mb-0">Manage your personal information and profile photo used for gym subscriptions and orders.</p>
+        </div>
+
+        <form asp-area="Customer" asp-controller="Profile" asp-action="Update" method="post" enctype="multipart/form-data">
+            <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+            <div class="row g-4">
+                <!-- Profile summary + photo -->
+                <div class="col-lg-4">
+                    <div class="card rounded-4" style="background-color: #14171d; border: 1px solid rgba(229, 9, 20, 0.25);">
+                        <div class="card-body p-4 text-center">
+                            <!-- One circular photo with a single camera icon to add/replace it -->
+                            <div class="gymhub-avatar-upload-wrap mb-2">
+                                <img id="profilePhotoPreview"
+                                     src="@currentPhotoUrl"
+                                     data-current-src="@currentPhotoUrl"
+                                     data-default-src="@defaultPhotoUrl"
+                                     alt="@Model.FName @Model.LName profile photo"
+                                     class="gymhub-avatar-preview" />
+                                <label for="profilePhotoInput"
+                                       class="gymhub-avatar-camera"
+                                       title="Change profile photo"
+                                       role="button"
+                                       tabindex="0"
+                                       aria-label="Change profile photo">
+                                    <i class="bi bi-camera-fill"></i>
+                                </label>
+                                <input asp-for="ImageFile"
+                                       type="file"
+                                       id="profilePhotoInput"
+                                       accept="image/jpeg,image/png,image/webp"
+                                       class="d-none" />
+                            </div>
+
+                            <div class="text-secondary small mb-2">
+                                <i class="bi bi-camera me-1" style="color: #ff3b47;"></i>
+                                Tap the camera icon to @(hasPhoto ? "change" : "add") your photo
+                            </div>
+                            <div class="text-secondary" style="font-size: .72rem;">JPG, PNG or WebP &middot; up to 5 MB</div>
+
+                            <input asp-for="RemoveImage" type="checkbox" id="removeProfilePhoto" class="d-none" />
+                            <div id="removePhotoRow" class="mt-1 @(hasPhoto ? "" : "d-none")">
+                                <button type="button" id="removePhotoBtn" class="btn btn-link btn-sm p-0 text-danger text-decoration-none gymhub-avatar-actions">
+                                    <i class="bi bi-trash3 me-1"></i><span id="removePhotoBtnText">Remove photo</span>
+                                </button>
+                            </div>
+                            <span asp-validation-for="ImageFile" class="text-danger small d-block mt-1"></span>
+
+                            <h4 class="fw-bold text-light mt-3 mb-1">@Model.FName @Model.LName</h4>
+                            <p class="text-secondary small mb-3">@Model.Email</p>
+
+                            <div class="text-start border-top border-secondary border-opacity-25 pt-3 small">
+                                <div class="d-flex justify-content-between py-1">
+                                    <span class="text-secondary">Username</span>
+                                    <span class="text-light">@(string.IsNullOrWhiteSpace(Model.UserName) ? "-" : Model.UserName)</span>
+                                </div>
+                                <div class="d-flex justify-content-between py-1">
+                                    <span class="text-secondary">Member since</span>
+                                    <span class="text-light">@(Model.JoinDate == default ? "-" : Model.JoinDate.ToString("yyyy-MM-dd"))</span>
+                                </div>
+                                <div class="d-flex justify-content-between py-1">
+                                    <span class="text-secondary">Gender</span>
+                                    <span class="text-light">@Model.Gender</span>
+                                </div>
+                            </div>
+
+                            <div class="d-grid gap-2 mt-4">
+                                <a asp-area="Customer" asp-controller="Orders" asp-action="Index" class="btn gymhub-btn-outline">
+                                    <i class="bi bi-receipt me-1"></i> My Orders
+                                </a>
+                                <a asp-area="Customer" asp-controller="Subscriptions" asp-action="Index" class="btn gymhub-btn-outline">
+                                    <i class="bi bi-calendar-check me-1"></i> My Subscriptions
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Personal info -->
+                <div class="col-lg-8">
+                    <div class="card rounded-4" style="background-color: #14171d; border: 1px solid rgba(255,255,255,0.08);">
+                        <div class="card-body p-4 p-lg-5">
+                            <h5 class="fw-bold text-light mb-1">Personal Information</h5>
+                            <p class="text-secondary small mb-4">Your email address and username are managed by your account and can't be changed here.</p>
+
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label asp-for="FName" class="form-label text-light small fw-semibold">First Name</label>
+                                    <input asp-for="FName" class="form-control gymhub-input" placeholder="First name" />
+                                    <span asp-validation-for="FName" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="LName" class="form-label text-light small fw-semibold">Last Name</label>
+                                    <input asp-for="LName" class="form-control gymhub-input" placeholder="Last name" />
+                                    <span asp-validation-for="LName" class="text-danger small"></span>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label text-light small fw-semibold">Email</label>
+                                    <input type="email" value="@Model.Email" class="form-control gymhub-input" readonly disabled />
+                                    <div class="form-text text-secondary">Email cannot be changed.</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label text-light small fw-semibold">Username</label>
+                                    <input type="text" value="@Model.UserName" class="form-control gymhub-input" readonly disabled />
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label asp-for="Phone" class="form-label text-light small fw-semibold">Phone Number</label>
+                                    <input asp-for="Phone" type="tel" class="form-control gymhub-input" placeholder="01xxxxxxxxx" />
+                                    <span asp-validation-for="Phone" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="BirthDate" class="form-label text-light small fw-semibold">Birth Date</label>
+                                    <input asp-for="BirthDate" type="date" class="form-control gymhub-input" />
+                                    <span asp-validation-for="BirthDate" class="text-danger small"></span>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label asp-for="Gender" class="form-label text-light small fw-semibold">Gender</label>
+                                    <select asp-for="Gender" asp-items="Html.GetEnumSelectList<Gender>()" class="form-select gymhub-input"></select>
+                                    <span asp-validation-for="Gender" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="Address" class="form-label text-light small fw-semibold">Address</label>
+                                    <input asp-for="Address" class="form-control gymhub-input" placeholder="Your address" />
+                                    <span asp-validation-for="Address" class="text-danger small"></span>
+                                </div>
+                            </div>
+
+                            <div class="d-flex flex-wrap gap-2 mt-4">
+                                <button type="submit" class="btn gymhub-btn-primary px-4">
+                                    <i class="bi bi-check2-circle me-1"></i> Save Changes
+                                </button>
+                                <a asp-area="Customer" asp-controller="Home" asp-action="Index" class="btn gymhub-btn-outline px-4">
+                                    Cancel
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            var input = document.getElementById("profilePhotoInput");
+            var preview = document.getElementById("profilePhotoPreview");
+            var remove = document.getElementById("removeProfilePhoto");
+            var removeRow = document.getElementById("removePhotoRow");
+            var removeBtn = document.getElementById("removePhotoBtn");
+            var removeBtnText = document.getElementById("removePhotoBtnText");
+            var camera = document.querySelector(".gymhub-avatar-camera");
+            if (!input || !preview) return;
+
+            var currentSrc = preview.dataset.currentSrc;
+            var defaultSrc = preview.dataset.defaultSrc;
+
+            function refreshRemoveButton() {
+                if (!removeBtnText) return;
+                removeBtnText.textContent = remove && remove.checked ? "Undo remove" : "Remove photo";
+            }
+
+            input.addEventListener("change", function () {
+                var file = input.files && input.files[0];
+                if (!file) return;
+                if (remove) remove.checked = false;
+                refreshRemoveButton();
+                preview.src = URL.createObjectURL(file);
+            });
+
+            if (removeBtn) {
+                removeBtn.addEventListener("click", function () {
+                    if (!remove) return;
+                    remove.checked = !remove.checked;
+                    if (remove.checked) {
+                        preview.src = defaultSrc;
+                        input.value = "";
+                    } else {
+                        preview.src = currentSrc;
+                    }
+                    refreshRemoveButton();
+                });
+            }
+
+            if (camera) {
+                camera.addEventListener("keydown", function (event) {
+                    if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        input.click();
+                    }
+                });
+            }
+        })();
+    </script>
+}

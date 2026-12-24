@@ -1,8 +1,9 @@
-@model IEnumerable<GymHub.ViewModel.GymAdmin.PackageVM>
+@model PagedResult<GymHub.ViewModel.GymAdmin.PackageVM>
 
 @{
     ViewData["Title"] = "Packages";
     Layout = "_LayoutAdmin";
+    var pager = ViewBag.Pager as PagerVM;
 }
 
 <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
@@ -20,7 +21,7 @@
 </div>
 
 <div class="card gymhub-admin-card p-3 p-lg-4">
-    @if (Model != null && Model.Any())
+    @if (Model.Items != null && Model.Items.Any())
     {
         <div class="table-responsive">
             <table class="table table-dark table-hover align-middle mb-0" style="background-color: transparent;">
@@ -40,7 +41,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach (var item in Model)
+                    @foreach (var item in Model.Items)
                     {
                         <tr class="border-bottom border-secondary border-opacity-10">
                             <td class="text-secondary">@item.Id</td>
@@ -78,7 +79,9 @@
                                           asp-action="Delete"
                                           asp-route-id="@item.Id"
                                           method="post"
-                                          class="d-inline delete-form">
+                                          class="d-inline delete-form"
+                                          data-confirm-title="Delete this package?"
+                                          data-confirm-text="You won't be able to recover this package!">
                                         <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
                                             <i class="bi bi-trash-fill"></i>
                                         </button>
@@ -105,30 +108,10 @@
             </a>
         </div>
     }
+
+    @if (pager != null)
+    {
+        <partial name="_Pager" model="pager" />
+    }
 </div>
 
-@section Scripts {
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script>
-        document.querySelectorAll(".delete-form").forEach(form => {
-            form.addEventListener("submit", function (event) {
-                event.preventDefault();
-                Swal.fire({
-                    title: "Are you sure?",
-                    text: "You won't be able to recover this package!",
-                    icon: "warning",
-                    showCancelButton: true,
-                    confirmButtonColor: "#e50914",
-                    cancelButtonColor: "#6c757d",
-                    confirmButtonText: "Yes, delete it!",
-                    cancelButtonText: "Cancel",
-                    background: "#14171d",
-                    color: "#f8f9fa",
-                    reverseButtons: true
-                }).then((result) => {
-                    if (result.isConfirmed) form.submit();
-                });
-            });
-        });
-    </script>
-}

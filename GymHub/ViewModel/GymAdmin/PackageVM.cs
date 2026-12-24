@@ -16,12 +16,16 @@ namespace GymHub.ViewModel.GymAdmin
 
         public bool Status { get; set; } = true;
 
+        [Range(0, 1000)]
         public int? Invitation { get; set; }
 
+        [Range(0, 1000)]
         public int? Freeze { get; set; }
 
+        [Range(0, 1000)]
         public int? Massage { get; set; }
 
+        [Range(0, 1000)]
         public int? Spa { get; set; }
 
         [Required]
