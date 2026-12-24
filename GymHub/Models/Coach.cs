@@ -17,6 +17,6 @@
         [ForeignKey(nameof(SectionId))]
         public Section Section { get; set; }
         public ICollection<CoachSubscription> CoachSubscriptions { get; set; } = new List<CoachSubscription>();
-        public ICollection<Cart> Carts { get; set; } = new List<Cart>();
+        public ICollection<CartCoach> CartCoaches { get; set; } = new List<CartCoach>();
     }
 }

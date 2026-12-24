@@ -1,4 +1,5 @@
 using GymHub.ViewModel.GymAdmin;
+using GymHub.ViewModel.SuperAdmin;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace GymHub.Areas.GymAdmin.Controllers
@@ -7,6 +8,8 @@ namespace GymHub.Areas.GymAdmin.Controllers
     [Authorize(Roles = CD.GYM_ADMIN)]
     public class PackageController : Controller
     {
+        private const int DefaultPageSize = 10;
+
         private readonly IRepository<Package> _packageRepository;
         private readonly IRepository<Section> _sectionRepository;
         private readonly IRepository<Gym> _gymRepository;
@@ -45,20 +48,33 @@ namespace GymHub.Areas.GymAdmin.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(int page = 1, int pageSize = DefaultPageSize)
         {
+            if (page < 1) page = 1;
+            if (pageSize < 5 || pageSize > 100) pageSize = DefaultPageSize;
+
             var gym = await GetCurrentGymAsync();
             if (gym == null)
             {
                 TempData["Error"] = "No gym is assigned to your account.";
-                return View(new List<PackageVM>());
+                return View(new PagedResult<PackageVM> { Page = page, PageSize = pageSize });
             }
 
-            var packages = await _packageRepository.GetListAsync(
-                p => p.Section.GymId == gym.Id,
-                includes: [p => p.Section]);
+            var query = _packageRepository.Query(isTracked: false)
+                .Include(p => p.Section)
+                .Where(p => p.Section.GymId == gym.Id)
+                .OrderBy(p => p.Id);
 
-            var packageVM = packages.Select(p => new PackageVM
+            var totalCount = await query.CountAsync();
+            var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+            if (totalPages > 0 && page > totalPages) page = totalPages;
+
+            var packages = await query
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            var items = packages.Select(p => new PackageVM
             {
                 Id = p.Id,
                 Title = p.Title,
@@ -73,7 +89,23 @@ namespace GymHub.Areas.GymAdmin.Controllers
                 SectionName = p.Section != null ? p.Section.Name : "Not Found"
             }).ToList();
 
-            return View(packageVM);
+            ViewBag.Pager = new PagerVM
+            {
+                Page = page,
+                PageSize = pageSize,
+                TotalCount = totalCount,
+                Area = CD.GYMADMIN_AREA,
+                Controller = "Package",
+                Action = "Index"
+            };
+
+            return View(new PagedResult<PackageVM>
+            {
+                Items = items,
+                Page = page,
+                PageSize = pageSize,
+                TotalCount = totalCount
+            });
         }
 
         [HttpGet]

@@ -31,6 +31,7 @@ namespace GymHub.Data
         public DbSet<OrderProduct> OrderProducts { get; set; }
         public DbSet<Cart> Carts { get; set; }
         public DbSet<CartProduct> CartProducts { get; set; }
+        public DbSet<CartCoach> CartCoaches { get; set; }
         public DbSet<Review> Reviews { get; set; }
         public DbSet<ApplicationUserOtp> ApplicationUserOtps { get; set; }
 
@@ -57,14 +58,22 @@ namespace GymHub.Data
             modelBuilder.Entity<CartProduct>()
                 .HasOne(cp => cp.Product).WithMany(p => p.CartProducts).HasForeignKey(cp => cp.ProductId).OnDelete(DeleteBehavior.Restrict);
 
+            // Cart coaches (booked like any other cart line item).
+            modelBuilder.Entity<CartCoach>()
+                .HasOne(cc => cc.Cart).WithMany(c => c.CoachItems).HasForeignKey(cc => cc.CartId).OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<CartCoach>()
+                .HasOne(cc => cc.Coach).WithMany(co => co.CartCoaches).HasForeignKey(cc => cc.CoachId).OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<CartCoach>()
+                .HasIndex(cc => new { cc.CartId, cc.CoachId })
+                .IsUnique();
+
             modelBuilder.Entity<Cart>()
                 .HasOne(c => c.Gym).WithMany(g => g.Carts).HasForeignKey(c => c.GymId).OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<Cart>()
                 .HasOne(c => c.Package).WithMany().HasForeignKey(c => c.PackageId).OnDelete(DeleteBehavior.Restrict);
-
-            modelBuilder.Entity<Cart>()
-                .HasOne(c => c.Coach).WithMany(co => co.Carts).HasForeignKey(c => c.CoachId).OnDelete(DeleteBehavior.Restrict);
 
             // Subscriptions
             modelBuilder.Entity<Subscription>()
@@ -79,6 +88,10 @@ namespace GymHub.Data
             modelBuilder.Entity<CoachSubscription>()
                 .HasOne(cs => cs.Customer).WithMany(c => c.CoachSubscriptions).HasForeignKey(cs => cs.CustomerId).OnDelete(DeleteBehavior.Restrict);
 
+            // An order can contain more than one coach (each personal coach is its own cart line item).
+            modelBuilder.Entity<CoachSubscription>()
+                .HasOne(cs => cs.Order).WithMany(o => o.CoachSubscriptions).HasForeignKey(cs => cs.OrderId).OnDelete(DeleteBehavior.ClientSetNull);
+
             // Review
             modelBuilder.Entity<Review>()
                 .HasOne(r => r.Gym).WithMany(g => g.Reviews).HasForeignKey(r => r.GymId).OnDelete(DeleteBehavior.Restrict);
@@ -86,10 +99,24 @@ namespace GymHub.Data
             modelBuilder.Entity<Review>()
                 .HasOne(r => r.Customer).WithMany(c => c.Reviews).HasForeignKey(r => r.CustomerId).OnDelete(DeleteBehavior.Restrict);
 
-            // 1-to-1 Cart per Customer
+            // Brands and categories belong to a single gym.
+            modelBuilder.Entity<Brand>()
+                .HasOne(b => b.Gym)
+                .WithMany()
+                .HasForeignKey(b => b.GymId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Category>()
+                .HasOne(c => c.Gym)
+                .WithMany()
+                .HasForeignKey(c => c.GymId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // One cart per gym per customer (each gym has its own separate cart).
             modelBuilder.Entity<Cart>()
-                .HasIndex(c => c.CustomerId)
-                .IsUnique();
+                .HasIndex(c => new { c.CustomerId, c.GymId })
+                .IsUnique()
+                .HasFilter("[GymId] IS NOT NULL");
             
             //تحديد المفتاح الاجنبي للجداول علشان ميحصلش لخبطة
             modelBuilder.Entity<Gym>()

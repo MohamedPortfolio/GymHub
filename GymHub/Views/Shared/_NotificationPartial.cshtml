@@ -11,13 +11,13 @@
 @if (TempData["Error"] != null)
 {
     <script>
-        toastr.error("@TempData["Error"]");
+        toastr.error(@Json.Serialize(TempData["Error"]?.ToString()));
     </script>
 }
 
 @if (TempData["Successful"] != null)
 {
     <script>
-        toastr.success("@TempData["Successful"]");
+        toastr.success(@Json.Serialize(TempData["Successful"]?.ToString()));
     </script>
 }

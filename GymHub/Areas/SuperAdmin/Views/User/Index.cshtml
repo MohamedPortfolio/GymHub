@@ -1,8 +1,9 @@
-﻿@model List<GymHub.ViewModel.SuperAdmin.AppUserVM>
+@model PagedResult<GymHub.ViewModel.SuperAdmin.AppUserVM>
 
 @{
     ViewData["Title"] = "Users Management";
     var selectedRole = Context.Request.Query["role"].ToString();
+    var pager = ViewBag.Pager as PagerVM;
 }
 <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
     <div>
@@ -57,17 +58,17 @@
                 </tr>
             </thead>
             <tbody>
-                @if (!Model.Any())
+                @if (Model.Items == null || !Model.Items.Any())
                 {
                     <tr>
-                        <td colspan="7" class="text-center text-secondary py-4">
+                        <td colspan="8" class="text-center text-secondary py-4">
                             No users found.
                         </td>
                     </tr>
                 }
                 else
                 {
-                    foreach (var user in Model)
+                    foreach (var user in Model.Items)
                     {
                         var isSuperAdmin = user.Roles.Contains(CD.SUPER_ADMIN);
                         <tr class="border-bottom border-secondary border-opacity-10">
@@ -144,8 +145,9 @@
                                           asp-action="DeleteUser"
                                           asp-route-id="@user.Id"
                                           method="post"
-                                          class="d-inline"
-                                          onsubmit="return confirm('Are you sure you want to delete this user?');">
+                                          class="d-inline delete-form"
+                                          data-confirm-title="Delete this user?"
+                                          data-confirm-text="Are you sure you want to delete this user? This action cannot be undone.">
                                             @{
                                                 var isRestricted = user.Roles.Contains(CD.GYM_ADMIN) || user.Roles.Contains(CD.CUSTOMER);
                                             }
@@ -166,4 +168,9 @@
             </tbody>
         </table>
     </div>
+
+    @if (pager != null)
+    {
+        <partial name="_Pager" model="pager" />
+    }
 </div>

@@ -1,4 +1,5 @@
 ﻿using GymHub.ViewModel.GymAdmin;
+using GymHub.ViewModel.SuperAdmin;
 
 namespace GymHub.Areas.GymAdmin.Controllers
 {
@@ -6,6 +7,8 @@ namespace GymHub.Areas.GymAdmin.Controllers
     [Authorize(Roles = CD.GYM_ADMIN)]
     public class SubscriptionController : Controller
     {
+        private const int DefaultPageSize = 10;
+
         private readonly IRepository<Subscription> _subscriptionRepository;
         private readonly IRepository<Gym> _gymRepository;
         private readonly UserManager<ApplicationUser> _userManager;
@@ -30,20 +33,35 @@ namespace GymHub.Areas.GymAdmin.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(int page = 1, int pageSize = DefaultPageSize)
         {
+            if (page < 1) page = 1;
+            if (pageSize < 5 || pageSize > 100) pageSize = DefaultPageSize;
+
             var gym = await GetCurrentGymAsync();
             if (gym == null)
             {
                 TempData["Error"] = "No gym is assigned to your account.";
-                return View(new List<SubscriptionVM>());
+                return View(new PagedResult<SubscriptionVM> { Page = page, PageSize = pageSize });
             }
 
-            var subscriptions = await _subscriptionRepository.GetListAsync(
-                s => s.Package.Section.GymId == gym.Id,
-                includes: [s => s.Customer, s => s.Package]);
+            var query = _subscriptionRepository.Query(isTracked: false)
+                .Include(s => s.Customer)
+                .Include(s => s.Package)
+                .Where(s => s.Package.Section.GymId == gym.Id)
+                .OrderByDescending(s => s.StartDate)
+                .ThenByDescending(s => s.Id);
 
-            var subscriptionVM = subscriptions.Select(s => new SubscriptionVM
+            var totalCount = await query.CountAsync();
+            var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+            if (totalPages > 0 && page > totalPages) page = totalPages;
+
+            var subscriptions = await query
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            var items = subscriptions.Select(s => new SubscriptionVM
             {
                 Id = s.Id,
                 Price = s.Price,
@@ -57,7 +75,23 @@ namespace GymHub.Areas.GymAdmin.Controllers
                 OrderId = s.OrderId
             }).ToList();
 
-            return View(subscriptionVM);
+            ViewBag.Pager = new PagerVM
+            {
+                Page = page,
+                PageSize = pageSize,
+                TotalCount = totalCount,
+                Area = CD.GYMADMIN_AREA,
+                Controller = "Subscription",
+                Action = "Index"
+            };
+
+            return View(new PagedResult<SubscriptionVM>
+            {
+                Items = items,
+                Page = page,
+                PageSize = pageSize,
+                TotalCount = totalCount
+            });
         }
 
         [HttpPost]

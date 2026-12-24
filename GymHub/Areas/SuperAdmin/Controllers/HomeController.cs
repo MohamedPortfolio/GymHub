@@ -1,9 +1,10 @@
-﻿using GymHub.ViewModel.SuperAdmin;
+﻿using GymHub.Data;
+using GymHub.ViewModel.SuperAdmin;
 using static GymHub.ViewModel.SuperAdmin.DashboardVM;
 
 namespace GymHub.Areas.SuperAdmin.Controllers
 {
-    [Area(CD.SUPER_ADMIN)]
+    [Area(CD.SUPERADMIN_AREA)]
     [Authorize(Roles = CD.SUPER_ADMIN)]
     public class HomeController : Controller
     {
@@ -16,6 +17,7 @@ namespace GymHub.Areas.SuperAdmin.Controllers
         private readonly IRepository<Order> _orderRepository;
         private readonly IRepository<Category> _categoryRepository;
         private readonly IRepository<Brand> _brandRepository;
+        private readonly ApplicationDbContext _context;
 
         public HomeController(
             UserManager<ApplicationUser> userManager,
@@ -26,7 +28,8 @@ namespace GymHub.Areas.SuperAdmin.Controllers
             IRepository<Subscription> subscriptionRepository,
             IRepository<Order> orderRepository,
             IRepository<Category> categoryRepository,
-            IRepository<Brand> brandRepository)
+            IRepository<Brand> brandRepository,
+            ApplicationDbContext context)
         {
             _userManager = userManager;
             _gymRepository = gymRepository;
@@ -37,6 +40,7 @@ namespace GymHub.Areas.SuperAdmin.Controllers
             _orderRepository = orderRepository;
             _categoryRepository = categoryRepository;
             _brandRepository = brandRepository;
+            _context = context;
         }
 
         [HttpGet]
@@ -49,34 +53,50 @@ namespace GymHub.Areas.SuperAdmin.Controllers
             dashboardVM.TotalCustomers = await _customerRepository.CountAsync();
             dashboardVM.TotalCoaches = await _coachRepository.CountAsync();
             dashboardVM.TotalProducts = await _productRepository.CountAsync();
-            dashboardVM.ActiveSubscriptions = await _subscriptionRepository.CountAsync(s => s.EndDate >= DateTime.UtcNow);
+            dashboardVM.ActiveSubscriptions = await _subscriptionRepository.CountAsync(
+                s => s.Status && s.EndDate >= DateTime.UtcNow);
             dashboardVM.TotalOrders = await _orderRepository.CountAsync();
             dashboardVM.TotalCategories = await _categoryRepository.CountAsync();
             dashboardVM.TotalBrands = await _brandRepository.CountAsync();
 
-            // Roles counts (Doughnut Chart)
-            dashboardVM.SuperAdminsCount = (await _userManager.GetUsersInRoleAsync(CD.SUPER_ADMIN)).Count;
-            dashboardVM.GymAdminsCount = (await _userManager.GetUsersInRoleAsync(CD.GYM_ADMIN)).Count;
-            dashboardVM.CustomersCount = (await _userManager.GetUsersInRoleAsync(CD.CUSTOMER)).Count;
-            dashboardVM.EmployeesCount = (await _userManager.GetUsersInRoleAsync(CD.EMPLOYEE)).Count;
+            // Role counts in a single grouped query instead of loading users four times.
+            var roleCounts = await (
+                from userRole in _context.UserRoles
+                join role in _context.Roles on userRole.RoleId equals role.Id
+                where role.Name != null
+                group userRole by role.Name into roleGroup
+                select new { Role = roleGroup.Key!, Count = roleGroup.Count() })
+                .ToListAsync();
 
+            int CountRole(string roleName) =>
+                roleCounts.FirstOrDefault(r => r.Role == roleName)?.Count ?? 0;
 
-            // Top 5 Gyms by Rating
-            var gymsWithReviews = await _gymRepository.GetListAsync(
-                includes: [g => g.Reviews],
-                isTracked: false
-            );
+            dashboardVM.SuperAdminsCount = CountRole(CD.SUPER_ADMIN);
+            dashboardVM.GymAdminsCount = CountRole(CD.GYM_ADMIN);
+            dashboardVM.CustomersCount = CountRole(CD.CUSTOMER);
+            dashboardVM.EmployeesCount = CountRole(CD.EMPLOYEE);
 
-            dashboardVM.TopRatedGyms = gymsWithReviews
+            // Top 5 Gyms by Rating: aggregate in the database instead of loading all gyms and reviews.
+            var topGyms = await _gymRepository.Query()
+                .AsNoTracking()
+                .OrderByDescending(g => g.Reviews.Any() ? g.Reviews.Average(r => (double)r.Stars) : 0d)
+                .ThenByDescending(g => g.Reviews.Count())
+                .Take(5)
+                .Select(g => new
+                {
+                    g.Name,
+                    ReviewsCount = g.Reviews.Count(),
+                    AverageRating = g.Reviews.Any() ? g.Reviews.Average(r => (double)r.Stars) : 0d
+                })
+                .ToListAsync();
+
+            dashboardVM.TopRatedGyms = topGyms
                 .Select(g => new TopGymVM
                 {
                     Name = g.Name,
-                    AverageRating = g.Reviews.Any() ? Math.Round(g.Reviews.Average(r => r.Stars), 1) : 0,
-                    ReviewsCount = g.Reviews.Count
+                    AverageRating = Math.Round(g.AverageRating, 1),
+                    ReviewsCount = g.ReviewsCount
                 })
-                .OrderByDescending(g => g.AverageRating)
-                .ThenByDescending(g => g.ReviewsCount)
-                .Take(5)
                 .ToList();
 
             var bestGym = dashboardVM.TopRatedGyms.FirstOrDefault();

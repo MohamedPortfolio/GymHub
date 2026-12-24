@@ -2,7 +2,184 @@
     background-color: #0b0d10;
     color: #f8f9fa;
     margin: 0;
-    overflow-x: hidden;
+    max-width: 100%;
+}
+
+/* Admin shell must never clip content: tables scroll horizontally inside their
+   own .table-responsive wrapper while the page itself stays fluid on small screens. */
+.gymhub-admin-shell {
+    width: 100%;
+    max-width: 100%;
+}
+
+.gymhub-admin-main {
+    flex: 1 1 0%;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.gymhub-admin-content {
+    min-width: 0;
+    max-width: 100%;
+}
+
+    .gymhub-admin-content > * {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .gymhub-admin-content .table-responsive {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+        .gymhub-admin-content .table-responsive > .table > thead > tr > th,
+        .gymhub-admin-content .table-responsive > .table > tbody > tr > td {
+            white-space: nowrap;
+        }
+
+            .gymhub-admin-content .table-responsive > .table > tbody > tr > td .text-secondary {
+                white-space: nowrap;
+            }
+
+@media (max-width: 575.98px) {
+    .gymhub-topbar {
+        flex-wrap: wrap;
+        gap: 0.65rem;
+    }
+
+        .gymhub-topbar h5 {
+            font-size: 1rem;
+        }
+
+    .gymhub-admin-content {
+        padding: 0.9rem !important;
+    }
+}
+
+/* Themed pagination used by every admin index page */
+.gymhub-pager {
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.gymhub-pager-info {
+    color: #9ca3af;
+    font-weight: 500;
+}
+
+    .gymhub-pager-info strong,
+    .gymhub-pager-info .text-light {
+        color: #f8f9fa;
+    }
+
+.gymhub-pager .pagination {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.4rem;
+    margin: 0;
+}
+
+    .gymhub-pager .pagination .page-item .page-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 36px;
+        height: 36px;
+        padding: 0 0.75rem;
+        border-radius: 0.6rem !important;
+        border: 1px solid #2a2f3a;
+        background-color: #101318;
+        color: #d6d9df;
+        font-size: 0.82rem;
+        font-weight: 700;
+        line-height: 1;
+        text-decoration: none;
+        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .gymhub-pager .pagination .page-item:not(.active):not(.disabled) .page-link:hover {
+        background-color: rgba(229, 9, 20, 0.14);
+        border-color: rgba(229, 9, 20, 0.6);
+        color: #ffffff;
+    }
+
+    .gymhub-pager .pagination .page-item.active .page-link {
+        background: linear-gradient(135deg, #e50914 0%, #b80710 100%);
+        border-color: #f5b33e;
+        color: #ffffff;
+        box-shadow: 0 6px 16px rgba(229, 9, 20, 0.38);
+    }
+
+    .gymhub-pager .pagination .page-item.disabled .page-link {
+        background-color: #0f1217;
+        border-color: #1d222b;
+        color: #4b5563;
+        box-shadow: none;
+    }
+
+/* Circular profile / gym photo upload control (same UX for customer and gym admin) */
+.gymhub-avatar-upload-wrap {
+    position: relative;
+    display: inline-block;
+    line-height: 0;
+}
+
+.gymhub-avatar-preview {
+    width: 136px;
+    height: 136px;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+    border: 3px solid rgba(229, 9, 20, 0.55);
+    background-color: #101318;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+}
+
+.gymhub-avatar-fallback {
+    width: 136px;
+    height: 136px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.9rem;
+    font-weight: 800;
+    background: rgba(229, 9, 20, 0.18);
+    color: #ff6b74;
+    border: 3px solid rgba(229, 9, 20, 0.5);
+}
+
+.gymhub-avatar-camera {
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #e50914 0%, #b80710 100%);
+    color: #ffffff;
+    border: 3px solid #14171d;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(229, 9, 20, 0.4);
+    transition: transform 0.15s ease, filter 0.15s ease;
+    font-size: 1.05rem;
+    line-height: 1;
+    padding: 0;
+}
+
+    .gymhub-avatar-camera:hover {
+        transform: scale(1.08);
+        filter: brightness(1.1);
+        color: #ffffff;
+    }
+
+.gymhub-avatar-actions {
+    font-size: 0.78rem;
 }
 
 .gymhub-sidebar {
@@ -112,3 +289,52 @@
     #toast-container > .toast-close-button:hover {
         color: #ffffff;
     }
+
+/* Admin topbar profile dropdown (account menu) */
+.gymhub-topbar {
+    position: relative;
+    z-index: 1060;
+}
+
+.gymhub-admin-user {
+    padding: 0.35rem 0.65rem;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background-color: rgba(255, 255, 255, 0.03);
+    outline: none;
+}
+
+    .gymhub-admin-user:hover,
+    .gymhub-admin-user:focus-visible,
+    .gymhub-admin-user[aria-expanded="true"] {
+        color: #ffffff !important;
+        border-color: rgba(229, 9, 20, 0.45);
+        background-color: rgba(229, 9, 20, 0.12);
+    }
+
+.gymhub-admin-user-menu {
+    z-index: 1090;
+    min-width: 215px;
+    margin-top: 0.55rem !important;
+    padding: 0.4rem;
+    background-color: #14171d;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 0.85rem;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+}
+
+    .gymhub-admin-user-menu .dropdown-item {
+        border-radius: 0.55rem;
+    }
+
+        .gymhub-admin-user-menu .dropdown-item:hover,
+        .gymhub-admin-user-menu .dropdown-item:focus {
+            background-color: rgba(229, 9, 20, 0.12);
+            color: #ffffff;
+        }
+
+        .gymhub-admin-user-menu .dropdown-item.text-danger:hover,
+        .gymhub-admin-user-menu .dropdown-item.text-danger:focus {
+            background-color: rgba(229, 9, 20, 0.18);
+            color: #ff6b74 !important;
+        }

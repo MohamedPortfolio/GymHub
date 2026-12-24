@@ -1,6 +1,6 @@
 ﻿namespace GymHub.ViewModel.Identity
 {
-    public class RegisterVM
+    public class RegisterVM : IValidatableObject
     {
         [Required]
         [MaxLength(50)]
@@ -18,10 +18,8 @@
         [MaxLength(50)]
         public string UserName { get; set; } = string.Empty;
 
-        [Required]
         public Gender Gender { get; set; }
 
-        [Required]
         [DataType(DataType.Date)]
         public DateOnly BirthDate { get; set; }
 
@@ -41,6 +39,29 @@
         [Required]
         [DataType(DataType.Password)]
         [Compare(nameof(Password))]
-        public string ConfirmPassword { get; set; } = string.Empty; // = string.Empty; بيخفي خط التحذير الاخضر
+        public string ConfirmPassword { get; set; } = string.Empty;
+
+        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        {
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+            if (BirthDate == default)
+            {
+                yield return new ValidationResult("Birth date is required.", [nameof(BirthDate)]);
+            }
+            else if (BirthDate > today)
+            {
+                yield return new ValidationResult("Birth date cannot be in the future.", [nameof(BirthDate)]);
+            }
+            else if (BirthDate < new DateOnly(1900, 1, 1))
+            {
+                yield return new ValidationResult("Please enter a valid birth date.", [nameof(BirthDate)]);
+            }
+
+            if (!Enum.IsDefined(Gender))
+            {
+                yield return new ValidationResult("Please select a valid gender.", [nameof(Gender)]);
+            }
+        }
     }
 }

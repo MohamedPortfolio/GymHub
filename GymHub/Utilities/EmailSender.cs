@@ -12,24 +12,37 @@ namespace GymHub.Utilities
         {
             _config = config;
         }
-        public Task SendEmailAsync(string email, string subject, string htmlMessage)
+
+        public async Task SendEmailAsync(string email, string subject, string htmlMessage)
         {
             var senderEmail = _config["EmailSettings:Email"];
             var password = _config["EmailSettings:Password"];
-            var client = new SmtpClient("smtp.gmail.com", 587)
+            var host = _config["EmailSettings:Host"];
+            var port = _config.GetValue<int?>("EmailSettings:Port") ?? 587;
+
+            if (string.IsNullOrWhiteSpace(senderEmail) || string.IsNullOrWhiteSpace(password))
+            {
+                throw new InvalidOperationException(
+                    "Email settings are not configured. Set EmailSettings:Email and EmailSettings:Password in user secrets or environment variables.");
+            }
+
+            using var message = new MailMessage(senderEmail, email, subject, htmlMessage)
+            {
+                IsBodyHtml = true
+            };
+
+            using var client = new SmtpClient(
+                string.IsNullOrWhiteSpace(host) ? "smtp.gmail.com" : host,
+                port)
             {
                 EnableSsl = true,
                 UseDefaultCredentials = false,
+                DeliveryMethod = SmtpDeliveryMethod.Network,
+                Timeout = 15000,
                 Credentials = new NetworkCredential(senderEmail, password)
             };
-            var message = new MailMessage(from: senderEmail,
-            to: email, subject, htmlMessage)
-            {
-                IsBodyHtml = true
-                // your emails contain HTML links
-            };
-            return client.SendMailAsync(message);
+
+            await client.SendMailAsync(message);
         }
     }
-
 }

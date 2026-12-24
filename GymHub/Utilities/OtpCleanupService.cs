@@ -2,8 +2,8 @@
 
 namespace GymHub.Utilities
 {
-    // المنتهية بعد 1 ساعةOTPهذا الكلاس وظيفته يحذف اكواد 
-    // في كتابة الكود Ai تم استخدلم الـ   
+    // الحصول على كود جديد كل فترة (10 دقائق) بدلاً من الانتظار ساعة كاملة
+    // يحذف أكواد الـ OTP المنتهية أو المستخدمة حتى لا تتضخم قاعدة البيانات
     public class OtpCleanupService : BackgroundService
     {
         private readonly IServiceScopeFactory _scopeFactory;
@@ -15,23 +15,39 @@ namespace GymHub.Utilities
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
-            while (!stoppingToken.IsCancellationRequested)
+            using var timer = new PeriodicTimer(TimeSpan.FromMinutes(10));
+            try
             {
-                // ينتظر ساعة (تقدر تخليها 10 دقائق مثلاً أثناء التجربة)
-                await Task.Delay(TimeSpan.FromHours(1), stoppingToken);
-
-                using var scope = _scopeFactory.CreateScope();
-                var otpRepo = scope.ServiceProvider.GetRequiredService<IRepository<ApplicationUserOtp>>();
-
-                // جلب كل الـ OTPs المنتهية أو اللي اتستخدمت بالفعل
-                var expiredOtps = await otpRepo.GetListAsync(o =>
-                    !o.IsValid || o.ValidTo <= DateTime.UtcNow);
-
-                if (expiredOtps.Any())
+                while (await timer.WaitForNextTickAsync(stoppingToken))
                 {
-                    otpRepo.RemoveRange(expiredOtps);
-                    await otpRepo.CommitAsync();
+                    try
+                    {
+                        using var scope = _scopeFactory.CreateScope();
+                        var logger = scope.ServiceProvider.GetRequiredService<ILogger<OtpCleanupService>>();
+                        var otpRepo = scope.ServiceProvider.GetRequiredService<IRepository<ApplicationUserOtp>>();
+
+                        // حذف كل الأكواد المنتهية أو التي تم إبطالها
+                        var expiredOtps = await otpRepo.GetListAsync(o =>
+                            !o.IsValid || o.ValidTo <= DateTime.UtcNow);
+
+                        if (expiredOtps.Any())
+                        {
+                            otpRepo.RemoveRange(expiredOtps);
+                            await otpRepo.CommitAsync();
+                            logger.LogInformation("Removed {Count} expired or used OTP records.", expiredOtps.Count());
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        using var scope = _scopeFactory.CreateScope();
+                        var logger = scope.ServiceProvider.GetRequiredService<ILogger<OtpCleanupService>>();
+                        logger.LogError(ex, "Failed to clean up expired OTP records.");
+                    }
                 }
+            }
+            catch (OperationCanceledException)
+            {
+                // إيقاف الخدمة بشكل طبيعي عند إغلاق التطبيق
             }
         }
     }
