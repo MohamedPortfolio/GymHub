@@ -1,0 +1,142 @@
+@model GymHub.ViewModel.SuperAdmin.GymVM
+
+@{
+    ViewData["Title"] = "Create Gym";
+    var govItems = Html.GetEnumSelectList<Governorate>();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold text-light mb-1">Create Gym</h4>
+        <p class="text-secondary small mb-0">Add a new gym and its admin login account using one shared set of details.</p>
+    </div>
+
+    <a asp-area="SuperAdmin"
+       asp-controller="Gym"
+       asp-action="Index"
+       class="btn btn-outline-light btn-sm px-3">
+        <i class="bi bi-arrow-left me-1"></i> Back to List
+    </a>
+</div>
+
+<div class="card gymhub-admin-card p-4">
+    <form asp-area="SuperAdmin"
+          asp-controller="Gym"
+          asp-action="Create"
+          method="post"
+          enctype="multipart/form-data">
+
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+        <div class="rounded-3 p-3 mb-4 small" style="background-color: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.3); color: #93c5fd;">
+            <i class="bi bi-info-circle me-1"></i>
+            The gym name, email and phone number below are shared with the gym admin account. The admin signs in with this email as the username; only the password is entered separately.
+        </div>
+
+        <h6 class="text-light fw-bold mb-3">Gym &amp; Admin Details</h6>
+        <div class="row g-3 mb-4">
+            <div class="col-md-6">
+                <label asp-for="Name" class="form-label text-light small fw-semibold">Gym Name (also Admin Full Name)</label>
+                <input asp-for="Name" maxlength="50" class="form-control gymhub-input" placeholder="e.g. Power Gym" />
+                <span asp-validation-for="Name" class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="Email" class="form-label text-light small fw-semibold">Email (also Admin Username)</label>
+                <input asp-for="Email" type="email" class="form-control gymhub-input" placeholder="gym@example.com" />
+                <span asp-validation-for="Email" class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="PhoneNumber" class="form-label text-light small fw-semibold">Phone Number (Gym &amp; Admin)</label>
+                <input asp-for="PhoneNumber" type="tel" maxlength="20" class="form-control gymhub-input" placeholder="01xxxxxxxxx" />
+                <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="AdminPassword" class="form-label text-light small fw-semibold">Admin Password</label>
+                <div class="input-group">
+                    <input asp-for="AdminPassword" type="password" id="adminPasswordInput" class="form-control gymhub-input" placeholder="Enter strong password" />
+                    <button type="button" class="btn btn-outline-secondary" id="toggleAdminPassword" aria-label="Show password">
+                        <i class="bi bi-eye" id="toggleAdminPasswordIcon"></i>
+                    </button>
+                </div>
+                <span asp-validation-for="AdminPassword" class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="ImageFile" class="form-label text-light small fw-semibold">Gym Image</label>
+                <input asp-for="ImageFile" type="file" accept="image/jpeg,image/png,image/webp" class="form-control gymhub-input" id="createGymImageInput" />
+                <span asp-validation-for="ImageFile" class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label text-light small fw-semibold">Image Preview</label>
+                <div>
+                    <img id="createGymImagePreview"
+                         src="~/Admin/Images/Gym/Default.png"
+                         alt="Gym image preview"
+                         class="rounded-3"
+                         style="width: 84px; height: 64px; object-fit: cover; border: 1px solid rgba(255,255,255,0.12);" />
+                </div>
+            </div>
+
+            <div class="col-12">
+                <label asp-for="Description" class="form-label text-light small fw-semibold">Description</label>
+                <textarea asp-for="Description" rows="3" maxlength="2000" class="form-control gymhub-input" placeholder="Enter gym description"></textarea>
+                <span asp-validation-for="Description" class="text-danger small"></span>
+            </div>
+        </div>
+
+        <h6 class="text-light fw-bold mt-4 mb-3 pt-3 border-top border-secondary border-opacity-25">Main Location <span class="text-secondary fw-normal small">(optional)</span></h6>
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label asp-for="Governorate" class="form-label text-light small fw-semibold">Governorate</label>
+                <select asp-for="Governorate" asp-items="govItems" class="form-select gymhub-input"></select>
+                <span asp-validation-for="Governorate" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="City" class="form-label text-light small fw-semibold">City / Area</label>
+                <input asp-for="City" maxlength="100" class="form-control gymhub-input" placeholder="e.g. Maadi, New Cairo" />
+                <span asp-validation-for="City" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Street" class="form-label text-light small fw-semibold">Street Address</label>
+                <input asp-for="Street" maxlength="200" class="form-control gymhub-input" placeholder="Street and building number" />
+                <span asp-validation-for="Street" class="text-danger small"></span>
+            </div>
+        </div>
+
+        <partial name="_GymContactFields" model="Model" />
+
+        <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top border-secondary border-opacity-25">
+            <a asp-area="SuperAdmin" asp-controller="Gym" asp-action="Index" class="btn btn-outline-secondary px-4">
+                Cancel
+            </a>
+            <button type="submit" class="btn gymhub-btn-primary px-4">
+                <i class="bi bi-check-lg me-1"></i> Create Gym
+            </button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        document.getElementById("toggleAdminPassword")?.addEventListener("click", function () {
+            const input = document.getElementById("adminPasswordInput");
+            const icon = document.getElementById("toggleAdminPasswordIcon");
+            const isPassword = input.type === "password";
+
+            input.type = isPassword ? "text" : "password";
+            icon.classList.toggle("bi-eye", !isPassword);
+            icon.classList.toggle("bi-eye-slash", isPassword);
+        });
+
+        document.getElementById("createGymImageInput")?.addEventListener("change", function (e) {
+            const file = e.target.files && e.target.files[0];
+            if (file) document.getElementById("createGymImagePreview").src = URL.createObjectURL(file);
+        });
+    </script>
+}

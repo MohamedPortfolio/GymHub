@@ -1,0 +1,123 @@
+@model GymHub.ViewModel.Customer.SubscriptionsVM
+
+@{
+    ViewData["Title"] = "My Subscriptions";
+}
+
+<section class="py-5" style="background: radial-gradient(circle at top right, rgba(229, 9, 20, 0.12), transparent 45%), #0b0d10;">
+    <div class="container">
+
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
+            <div>
+                <span class="text-uppercase fw-semibold small gymhub-eyebrow">Memberships</span>
+                <h1 class="h3 fw-bold text-light mb-1 mt-1">My Subscriptions</h1>
+                <p class="text-secondary small mb-0">Follow your packages and personal coaching sessions separately for every gym.</p>
+            </div>
+            <a asp-area="Customer" asp-controller="Home" asp-action="Index" class="btn gymhub-btn-outline px-4">
+                <i class="bi bi-building me-1"></i> Browse Gyms
+            </a>
+        </div>
+
+        @if (Model.IsEmpty)
+        {
+            <div class="card rounded-4 p-5 text-center" style="background-color: #14171d; border: 1px solid rgba(255,255,255,0.08);">
+                <div class="fs-1 mb-3" style="color: #e50914;"><i class="bi bi-calendar-x"></i></div>
+                <h5 class="fw-bold text-light">No subscriptions yet</h5>
+                <p class="text-secondary small mb-4">Subscribe to a gym package or book a personal coach to see your memberships here.</p>
+                <div>
+                    <a asp-area="Customer" asp-controller="Home" asp-action="Index" class="btn gymhub-btn-primary px-4">
+                        <i class="bi bi-building me-1"></i> Explore Gyms
+                    </a>
+                </div>
+            </div>
+        }
+        else
+        {
+            <!-- Summary -->
+            <div class="row g-3 mb-4">
+                <div class="col-6 col-lg-3">
+                    <div class="card rounded-4 p-3 h-100" style="background-color: #14171d; border: 1px solid rgba(255,255,255,0.08);">
+                        <div class="text-secondary small mb-1"><i class="bi bi-buildings me-1" style="color: #ff3b47;"></i> Gyms</div>
+                        <div class="fs-3 fw-bold text-light">@Model.GymsCount</div>
+                    </div>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <div class="card rounded-4 p-3 h-100" style="background-color: #14171d; border: 1px solid rgba(255,255,255,0.08);">
+                        <div class="text-secondary small mb-1"><i class="bi bi-card-checklist me-1" style="color: #ff3b47;"></i> Packages</div>
+                        <div class="fs-3 fw-bold text-light">@Model.PackagesCount</div>
+                    </div>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <div class="card rounded-4 p-3 h-100" style="background-color: #14171d; border: 1px solid rgba(255,255,255,0.08);">
+                        <div class="text-secondary small mb-1"><i class="bi bi-person-badge me-1" style="color: #ff3b47;"></i> Coaches</div>
+                        <div class="fs-3 fw-bold text-light">@Model.CoachesCount</div>
+                    </div>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <div class="card rounded-4 p-3 h-100" style="background-color: #14171d; border: 1px solid rgba(34, 197, 94, 0.3);">
+                        <div class="text-secondary small mb-1"><i class="bi bi-check2-circle me-1" style="color: #22c55e;"></i> Active now</div>
+                        <div class="fs-3 fw-bold text-light">@Model.ActiveCount</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- One card per gym -->
+            <div class="row g-4">
+                @foreach (var gym in Model.Groups)
+                {
+                    <div class="col-12">
+                        <div class="card rounded-4" style="background-color: #14171d; border: 1px solid rgba(229, 9, 20, 0.25);">
+                            <div class="card-header d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 px-4 py-3"
+                                 style="background-color: rgba(229, 9, 20, 0.08); border-bottom: 1px solid rgba(255,255,255,0.07); border-radius: 1rem 1rem 0 0;">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="d-inline-flex align-items-center justify-content-center rounded-3"
+                                          style="width: 40px; height: 40px; background-color: rgba(229, 9, 20, 0.18); color: #ff6b74;">
+                                        <i class="bi bi-building"></i>
+                                    </span>
+                                    <div>
+                                        <h5 class="fw-bold text-light mb-0">@gym.GymName</h5>
+                                        <div class="text-secondary small">@gym.TotalCount subscription@(gym.TotalCount == 1 ? "" : "s") at this gym</div>
+                                    </div>
+                                </div>
+                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                    <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-25">
+                                        <i class="bi bi-check2-circle me-1"></i>@gym.ActiveCount Active
+                                    </span>
+                                    <span class="badge bg-secondary bg-opacity-25 text-light border border-secondary border-opacity-50">
+                                        @gym.TotalValue.ToString("N2") EGP total
+                                    </span>
+                                    @if (gym.GymId > 0)
+                                    {
+                                        <a asp-area="Customer" asp-controller="Home" asp-action="Details" asp-route-id="@gym.GymId"
+                                           class="btn btn-sm gymhub-btn-outline px-3">
+                                            View Gym <i class="bi bi-arrow-right ms-1"></i>
+                                        </a>
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="card-body p-4">
+                                <div class="row g-4">
+                                    <div class="col-lg-6">
+                                        <div class="d-flex align-items-center gap-2 mb-3">
+                                            <i class="bi bi-card-checklist" style="color: #ff3b47;"></i>
+                                            <h6 class="fw-bold text-light mb-0">Gym Packages</h6>
+                                        </div>
+                                        <partial name="_SubscriptionCards" model="gym.Packages" />
+                                    </div>
+                                    <div class="col-lg-6">
+                                        <div class="d-flex align-items-center gap-2 mb-3">
+                                            <i class="bi bi-person-badge" style="color: #ff3b47;"></i>
+                                            <h6 class="fw-bold text-light mb-0">Personal Coaching</h6>
+                                        </div>
+                                        <partial name="_SubscriptionCards" model="gym.Coaches" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>

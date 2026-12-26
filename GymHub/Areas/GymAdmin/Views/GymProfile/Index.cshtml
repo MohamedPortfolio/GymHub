@@ -1,0 +1,361 @@
+@model GymHub.ViewModel.GymAdmin.GymProfileVM
+
+@{
+    ViewData["Title"] = "Gym Profile";
+    Layout = "_LayoutAdmin";
+    var govItems = Html.GetEnumSelectList<Governorate>();
+    var currentImage = string.IsNullOrWhiteSpace(Model.MainImage) ? "Default.png" : Model.MainImage;
+    var phones = Model.AdditionalPhones ?? new List<string?>();
+    var addresses = Model.AdditionalAddresses ?? new List<GymAddressInputVM>();
+    var subImages = Model.SubImages ?? new List<GymSubImageItemVM>();
+}
+
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
+    <div>
+        <h4 class="fw-bold text-light mb-1">Gym Profile</h4>
+        <p class="text-secondary small mb-0">Edit your gym's public information. These details are also used for your admin login account.</p>
+    </div>
+    <a asp-area="GymAdmin" asp-controller="Home" asp-action="Index" class="btn btn-outline-light btn-sm px-3">
+        <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+    </a>
+</div>
+
+<div class="card gymhub-admin-card p-4">
+    <form asp-area="GymAdmin" asp-controller="GymProfile" asp-action="Update" method="post" enctype="multipart/form-data">
+        <input type="hidden" asp-for="Id" />
+        <input type="hidden" asp-for="MainImage" />
+
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="rounded-4 p-3 text-center" style="background-color: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);">
+                    <div class="gymhub-avatar-upload-wrap mb-3">
+                        <img id="gymImagePreview"
+                             src="~/Admin/Images/Gym/@currentImage"
+                             alt="@Model.Name"
+                             class="gymhub-avatar-preview" />
+                        <label for="gymImageInput"
+                               class="gymhub-avatar-camera"
+                               title="Change gym photo"
+                               role="button"
+                               tabindex="0"
+                               aria-label="Change gym photo">
+                            <i class="bi bi-camera-fill"></i>
+                        </label>
+                        <input asp-for="ImageFile"
+                               type="file"
+                               id="gymImageInput"
+                               accept="image/jpeg,image/png,image/webp"
+                               class="d-none" />
+                    </div>
+                    <div class="text-secondary small mb-1">
+                        <i class="bi bi-camera me-1" style="color: #ff3b47;"></i>
+                        Tap the camera icon to change your gym photo
+                    </div>
+                    <div class="text-secondary" style="font-size: 0.72rem;">JPG, PNG or WebP &middot; up to 5 MB</div>
+                    <span asp-validation-for="ImageFile" class="text-danger small d-block mt-1"></span>
+                </div>
+            </div>
+
+            <div class="col-lg-8">
+                <h6 class="text-light fw-bold mb-3">Basic Information</h6>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="Name" class="form-label text-light small fw-semibold">Gym Name</label>
+                        <input asp-for="Name" maxlength="50" class="form-control gymhub-input" placeholder="Gym name" />
+                        <span asp-validation-for="Name" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Email" class="form-label text-light small fw-semibold">Email</label>
+                        <input asp-for="Email" type="email" class="form-control gymhub-input" placeholder="gym@example.com" />
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="PhoneNumber" class="form-label text-light small fw-semibold">Primary Phone Number</label>
+                        <input asp-for="PhoneNumber" type="tel" class="form-control gymhub-input" placeholder="01xxxxxxxxx" />
+                        <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="Description" class="form-label text-light small fw-semibold">Description</label>
+                        <textarea asp-for="Description" rows="3" maxlength="2000" class="form-control gymhub-input" placeholder="Tell customers about your gym"></textarea>
+                        <span asp-validation-for="Description" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <h6 class="text-light fw-bold mt-4 mb-3 pt-3 border-top border-secondary border-opacity-25">Main Location</h6>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="Governorate" class="form-label text-light small fw-semibold">Governorate</label>
+                        <select asp-for="Governorate" asp-items="govItems" class="form-select gymhub-input"></select>
+                        <span asp-validation-for="Governorate" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="City" class="form-label text-light small fw-semibold">City / Area</label>
+                        <input asp-for="City" maxlength="100" class="form-control gymhub-input" placeholder="e.g. Maadi, New Cairo" />
+                        <span asp-validation-for="City" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="Street" class="form-label text-light small fw-semibold">Street Address</label>
+                        <input asp-for="Street" maxlength="200" class="form-control gymhub-input" placeholder="Street and building number" />
+                        <span asp-validation-for="Street" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <h6 class="text-light fw-bold mt-4 mb-2 pt-3 border-top border-secondary border-opacity-25">Additional Phone Numbers</h6>
+                <p class="text-secondary small mb-2">Add other numbers customers can call (optional, up to 5 extra numbers).</p>
+                <div id="additionalPhonesList" class="d-flex flex-column gap-2">
+                    @for (var i = 0; i < phones.Count; i++)
+                    {
+                        <div class="input-group extra-phone-row">
+                            <input type="tel"
+                                   name="AdditionalPhones"
+                                   value="@phones[i]"
+                                   maxlength="25"
+                                   class="form-control gymhub-input"
+                                   placeholder="e.g. 010xxxxxxxx or +20 2 1234 5678" />
+                            <button type="button" class="btn btn-outline-danger remove-phone-btn" title="Remove phone">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+                    }
+                </div>
+                <button type="button" id="addPhoneBtn" class="btn btn-sm btn-outline-light mt-2">
+                    <i class="bi bi-plus-lg me-1"></i> Add Phone Number
+                </button>
+
+                <h6 class="text-light fw-bold mt-4 mb-2 pt-3 border-top border-secondary border-opacity-25">Additional Branches / Addresses</h6>
+                <p class="text-secondary small mb-2">Add more branches for your gym (optional, up to 5 extra addresses).</p>
+                <div id="additionalAddressesList">
+                    @for (var i = 0; i < addresses.Count; i++)
+                    {
+                        var selectedGov = Convert.ToInt32(addresses[i].Governorate).ToString();
+                        <div class="extra-address-row rounded-3 p-2 p-md-3 mb-2" style="border: 1px solid rgba(255,255,255,0.08); background-color: rgba(255,255,255,0.02);">
+                            <div class="row g-2 align-items-end">
+                                <div class="col-md-4">
+                                    <label class="form-label text-light small fw-semibold">Governorate</label>
+                                    <select name="AdditionalAddresses[@i].Governorate" class="form-select gymhub-input">
+                                        @foreach (var gov in govItems)
+                                        {
+                                            <option value="@gov.Value" selected="@(gov.Value == selectedGov)">@gov.Text</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label text-light small fw-semibold">City / Area</label>
+                                    <input type="text"
+                                           name="AdditionalAddresses[@i].City"
+                                           value="@addresses[i].City"
+                                           maxlength="100"
+                                           class="form-control gymhub-input"
+                                           placeholder="e.g. Smouha, Alexandria" />
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label text-light small fw-semibold">Street Address</label>
+                                    <input type="text"
+                                           name="AdditionalAddresses[@i].Street"
+                                           value="@addresses[i].Street"
+                                           maxlength="200"
+                                           class="form-control gymhub-input"
+                                           placeholder="Street and building number" />
+                                </div>
+                                <div class="col-md-1 d-grid">
+                                    <button type="button" class="btn btn-outline-danger remove-address-btn" title="Remove address">
+                                        <i class="bi bi-x-lg"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+                <button type="button" id="addAddressBtn" class="btn btn-sm btn-outline-light mt-1">
+                    <i class="bi bi-plus-lg me-1"></i> Add Address
+                </button>
+
+                <h6 class="text-light fw-bold mt-4 mb-2 pt-3 border-top border-secondary border-opacity-25">Gallery Images</h6>
+                <p class="text-secondary small mb-2">Sub-images shown on your gym page. You can keep up to 10 images in total.</p>
+                @if (subImages.Any())
+                {
+                    <div class="d-flex flex-wrap gap-3 mb-3">
+                        @foreach (var img in subImages)
+                        {
+                            <div class="subimage-item text-center" style="width: 112px;">
+                                <img src="@Url.Content("~/Admin/Images/Gym/" + (string.IsNullOrWhiteSpace(img.SubImage) ? "Default.png" : img.SubImage))"
+                                     alt="Gym gallery image"
+                                     class="rounded-3"
+                                     style="width: 112px; height: 82px; object-fit: cover; border: 1px solid rgba(255,255,255,0.12);" />
+                                <div class="form-check d-flex justify-content-center align-items-center gap-1 mt-1 mb-0">
+                                    <input type="checkbox"
+                                           name="RemoveSubImageIds"
+                                           value="@img.Id"
+                                           id="removeSub_@img.Id"
+                                           class="form-check-input remove-subimage-check" />
+                                    <label for="removeSub_@img.Id" class="form-check-label text-danger small">Remove</label>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+                <div>
+                    <label asp-for="SubImageFiles" class="form-label text-light small fw-semibold">Add Gallery Images</label>
+                    <input asp-for="SubImageFiles"
+                           type="file"
+                           id="subImagesInput"
+                           multiple
+                           accept="image/jpeg,image/png,image/webp"
+                           class="form-control gymhub-input" />
+                    <span asp-validation-for="SubImageFiles" class="text-danger small"></span>
+                    <div class="form-text text-secondary">Select one or more images (JPG, PNG or WebP &middot; up to 5 MB each).</div>
+                    <div id="subImagesSelected" class="form-text small" style="color: #7dd3fc;"></div>
+                </div>
+
+                <h6 class="text-light fw-bold mt-4 mb-3 pt-3 border-top border-secondary border-opacity-25">Social Media Links</h6>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label asp-for="Facebook" class="form-label text-light small fw-semibold"><i class="bi bi-facebook me-1"></i>Facebook</label>
+                        <input asp-for="Facebook" maxlength="300" class="form-control gymhub-input" placeholder="https://facebook.com/..." />
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="Twitter" class="form-label text-light small fw-semibold"><i class="bi bi-twitter-x me-1"></i>Twitter / X</label>
+                        <input asp-for="Twitter" maxlength="300" class="form-control gymhub-input" placeholder="https://x.com/..." />
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="Instagram" class="form-label text-light small fw-semibold"><i class="bi bi-instagram me-1"></i>Instagram</label>
+                        <input asp-for="Instagram" maxlength="300" class="form-control gymhub-input" placeholder="https://instagram.com/..." />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top border-secondary border-opacity-25">
+            <a asp-area="GymAdmin" asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary px-4">Cancel</a>
+            <button type="submit" class="btn gymhub-btn-primary px-4">
+                <i class="bi bi-save me-1"></i> Save Changes
+            </button>
+        </div>
+    </form>
+</div>
+
+<template id="addressRowTemplate">
+    <div class="extra-address-row rounded-3 p-2 p-md-3 mb-2" style="border: 1px solid rgba(255,255,255,0.08); background-color: rgba(255,255,255,0.02);">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label text-light small fw-semibold">Governorate</label>
+                <select name="AdditionalAddresses[__index__].Governorate" class="form-select gymhub-input">
+                    @foreach (var gov in govItems)
+                    {
+                        <option value="@gov.Value">@gov.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label text-light small fw-semibold">City / Area</label>
+                <input type="text" name="AdditionalAddresses[__index__].City" maxlength="100" class="form-control gymhub-input" placeholder="e.g. Smouha, Alexandria" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label text-light small fw-semibold">Street Address</label>
+                <input type="text" name="AdditionalAddresses[__index__].Street" maxlength="200" class="form-control gymhub-input" placeholder="Street and building number" />
+            </div>
+            <div class="col-md-1 d-grid">
+                <button type="button" class="btn btn-outline-danger remove-address-btn" title="Remove address">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</template>
+
+<partial name="_ChangePassword" model="new GymHub.ViewModel.GymAdmin.ChangePasswordVM()" />
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            // Circular gym photo preview + keyboard access for the camera icon.
+            var imageInput = document.getElementById("gymImageInput");
+            var imagePreview = document.getElementById("gymImagePreview");
+            var camera = document.querySelector(".gymhub-avatar-camera");
+            if (imageInput && imagePreview) {
+                imageInput.addEventListener("change", function () {
+                    var file = imageInput.files && imageInput.files[0];
+                    if (file) imagePreview.src = URL.createObjectURL(file);
+                });
+            }
+            if (camera && imageInput) {
+                camera.addEventListener("keydown", function (event) {
+                    if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        imageInput.click();
+                    }
+                });
+            }
+
+            // Additional phones (up to 5 extra numbers).
+            var phonesList = document.getElementById("additionalPhonesList");
+            var addPhoneBtn = document.getElementById("addPhoneBtn");
+            if (phonesList && addPhoneBtn) {
+                addPhoneBtn.addEventListener("click", function () {
+                    if (phonesList.querySelectorAll(".extra-phone-row").length >= 5) return;
+                    var row = document.createElement("div");
+                    row.className = "input-group extra-phone-row";
+                    row.innerHTML = '<input type="tel" name="AdditionalPhones" maxlength="25" class="form-control gymhub-input" placeholder="e.g. 010xxxxxxxx or +20 2 1234 5678" />' +
+                        '<button type="button" class="btn btn-outline-danger remove-phone-btn" title="Remove phone"><i class="bi bi-x-lg"></i></button>';
+                    phonesList.appendChild(row);
+                });
+                phonesList.addEventListener("click", function (event) {
+                    var btn = event.target.closest(".remove-phone-btn");
+                    if (btn) btn.closest(".extra-phone-row").remove();
+                });
+            }
+
+            // Additional addresses (up to 5 extra addresses) with index renumbering.
+            var addressesList = document.getElementById("additionalAddressesList");
+            var addAddressBtn = document.getElementById("addAddressBtn");
+            var addressTemplate = document.getElementById("addressRowTemplate");
+            function renumberAddresses() {
+                if (!addressesList) return;
+                addressesList.querySelectorAll(".extra-address-row").forEach(function (row, index) {
+                    row.querySelectorAll("[name^='AdditionalAddresses[']").forEach(function (field) {
+                        field.name = field.name.replace(/AdditionalAddresses\[\d+\]/, "AdditionalAddresses[" + index + "]");
+                    });
+                });
+            }
+            if (addressesList && addAddressBtn && addressTemplate) {
+                addAddressBtn.addEventListener("click", function () {
+                    if (addressesList.querySelectorAll(".extra-address-row").length >= 5) return;
+                    var index = addressesList.querySelectorAll(".extra-address-row").length;
+                    var html = addressTemplate.innerHTML.replace(/__index__/g, index);
+                    addressesList.insertAdjacentHTML("beforeend", html);
+                    renumberAddresses();
+                });
+                addressesList.addEventListener("click", function (event) {
+                    var btn = event.target.closest(".remove-address-btn");
+                    if (btn) {
+                        btn.closest(".extra-address-row").remove();
+                        renumberAddresses();
+                    }
+                });
+            }
+
+            // Existing gallery images: dim when marked for removal.
+            document.querySelectorAll(".remove-subimage-check").forEach(function (checkbox) {
+                checkbox.addEventListener("change", function () {
+                    var item = checkbox.closest(".subimage-item");
+                    if (item) item.style.opacity = checkbox.checked ? "0.35" : "1";
+                });
+            });
+
+            // Show names of the newly chosen gallery files.
+            var subImagesInput = document.getElementById("subImagesInput");
+            var subImagesSelected = document.getElementById("subImagesSelected");
+            if (subImagesInput && subImagesSelected) {
+                subImagesInput.addEventListener("change", function () {
+                    var files = Array.prototype.slice.call(subImagesInput.files || []);
+                    subImagesSelected.textContent = files.length
+                        ? files.map(function (f) { return f.name; }).join(", ")
+                        : "";
+                });
+            }
+        })();
+    </script>
+}

@@ -24,6 +24,6 @@
 
         //لو حبيت اعرضهم في تفاصيل الفاتورة:
         public Subscription? Subscription { get; set; }
-        public CoachSubscription? CoachSubscription { get; set; }
+        public ICollection<CoachSubscription> CoachSubscriptions { get; set; } = new List<CoachSubscription>();
     }
 }

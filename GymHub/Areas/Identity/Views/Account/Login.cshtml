@@ -1,9 +1,9 @@
-﻿@model GymHub.ViewModel.LoginVM
+@model GymHub.ViewModel.Identity.LoginVM
 
 @{
     ViewData["Title"] = "Login";
 }
-<link href="~/identity/css/style.css" rel="stylesheet" asp-append-version="true" />
+<link href="~/Identity/css/Style.css" rel="stylesheet" asp-append-version="true" />
 
 <div class="gymhub-auth-wrapper d-flex align-items-center py-5">
     <div class="container">
@@ -133,7 +133,6 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
-    <partial name="_NotificationPartial" />
     <script>
         document.getElementById("togglePassword")?.addEventListener("click", function () {
             const passwordInput = document.getElementById("loginPassword");

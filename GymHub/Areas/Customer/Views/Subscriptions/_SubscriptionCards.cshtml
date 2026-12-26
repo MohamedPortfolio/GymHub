@@ -1,0 +1,37 @@
+@model List<GymHub.ViewModel.Customer.SubscriptionCardVM>
+
+@if (Model.Any())
+{
+    <div class="d-flex flex-column gap-2">
+        @foreach (var sub in Model)
+        {
+            <div class="rounded-3 p-3" style="background-color: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);">
+                <div class="d-flex flex-column flex-sm-row justify-content-between gap-2">
+                    <div>
+                        <div class="fw-semibold text-light">@sub.Title</div>
+                        <div class="text-secondary small mt-1">
+                            @if (!string.IsNullOrWhiteSpace(sub.SectionName))
+                            {
+                                <span><i class="bi bi-grid me-1"></i>@sub.SectionName</span>
+                                <span class="mx-1">|</span>
+                            }
+                            <span><i class="bi bi-calendar3 me-1"></i>@sub.StartDate.ToString("yyyy-MM-dd") - @sub.EndDate.ToString("yyyy-MM-dd")</span>
+                        </div>
+                    </div>
+                    <div class="text-sm-end">
+                        <div class="fw-bold" style="color: #ff3b47;">@sub.Price.ToString("N2") EGP</div>
+                        <span class="badge @sub.BadgeClass mt-1">@sub.State</span>
+                        @if (sub.State == "Active")
+                        {
+                            <div class="text-secondary small mt-1">@sub.DaysRemaining day@(sub.DaysRemaining == 1 ? "" : "s") left</div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <p class="text-secondary small mb-0">None yet for this gym.</p>
+}

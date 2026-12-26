@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
@@ -6,9 +6,9 @@
     <title>@ViewData["Title"] - GymHub</title>
 
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" />
-    <link href="~/identity/css/style.css" rel="stylesheet" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/lib/toastr/toastr.min.css" />
+    <link href="~/Identity/css/Style.css" rel="stylesheet" />
 </head>
 
 <body class="d-flex flex-column min-vh-100" style="background-color: #0b0d10; color: #f8f9fa; margin: 0;">
@@ -52,7 +52,10 @@
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-secondary" href="#">
+                            <a class="nav-link text-secondary"
+                               asp-area="Customer"
+                               asp-controller="Home"
+                               asp-action="Contact">
                                 Contact
                             </a>
                         </li>
@@ -116,23 +119,8 @@
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
-
-    @if (TempData["Successful"] != null)
-    {
-        <script>
-                toastr.options = { positionClass: "toast-top-right", timeOut: 4000 };
-                toastr.success(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(TempData["Successful"])));
-        </script>
-    }
-    @if (TempData["Error"] != null)
-    {
-        <script>
-                toastr.options = { positionClass: "toast-top-right", timeOut: 4000 };
-                toastr.error(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(TempData["Error"])));
-        </script>
-    }
-
+    <script src="~/lib/toastr/toastr.min.js"></script>
+    <partial name="_NotificationPartial" />
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

@@ -1,0 +1,97 @@
+@model List<GymHub.ViewModel.Customer.OrderListVM>
+
+@{
+    ViewData["Title"] = "My Orders";
+}
+
+<section class="py-5" style="background: radial-gradient(circle at top right, rgba(229, 9, 20, 0.12), transparent 45%), #0b0d10;">
+    <div class="container">
+
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
+            <div>
+                <span class="text-uppercase fw-semibold small gymhub-eyebrow">Purchase History</span>
+                <h1 class="h3 fw-bold text-light mb-1 mt-1">My Orders</h1>
+                <p class="text-secondary small mb-0">Track your gym orders, subscriptions, and product purchases.</p>
+            </div>
+            <a asp-area="Customer" asp-controller="Home" asp-action="Index" class="btn gymhub-btn-outline px-4">
+                <i class="bi bi-building me-1"></i> Browse Gyms
+            </a>
+        </div>
+
+        @if (Model != null && Model.Any())
+        {
+            <div class="card rounded-4" style="background-color: #14171d; border: 1px solid rgba(255,255,255,0.08);">
+                <div class="table-responsive">
+                    <table class="table table-dark table-hover align-middle mb-0" style="background-color: transparent;">
+                        <thead>
+                            <tr class="text-secondary small border-bottom border-secondary border-opacity-25">
+                                <th class="ps-4">Order</th>
+                                <th>Date</th>
+                                <th>Gym</th>
+                                <th>Items</th>
+                                <th>Total</th>
+                                <th>Payment</th>
+                                <th>Status</th>
+                                <th class="text-end pe-4">Details</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var order in Model)
+                            {
+                                <tr class="border-bottom border-secondary border-opacity-10">
+                                    <td class="ps-4 fw-semibold text-light">#@order.Id</td>
+                                    <td class="text-secondary small">@order.OrderDate.ToString("yyyy-MM-dd HH:mm")</td>
+                                    <td class="text-light">@order.GymName</td>
+                                    <td class="text-secondary">@order.ItemsCount item@(order.ItemsCount == 1 ? "" : "s")</td>
+                                    <td class="fw-semibold" style="color: #ff3b47;">@order.TotalPrice.ToString("N2") EGP</td>
+                                    <td class="text-secondary small">
+                                        @if (order.PaymentMethod == PaymentMethod.CreditCard)
+                                        {
+                                            <i class="bi bi-credit-card-2-front me-1" style="color: #60a5fa;"></i><span>Visa / Card (Stripe)</span>
+                                        }
+                                        else
+                                        {
+                                            <i class="bi bi-cash-coin me-1" style="color: #22c55e;"></i><span>Cash</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (order.Status)
+                                        {
+                                            <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-25">Completed</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-warning bg-opacity-25 text-warning border border-warning border-opacity-25">Pending</span>
+                                        }
+                                    </td>
+                                    <td class="text-end pe-4">
+                                        <a asp-area="Customer"
+                                           asp-controller="Orders"
+                                           asp-action="Details"
+                                           asp-route-id="@order.Id"
+                                           class="btn btn-sm btn-outline-light">
+                                            View <i class="bi bi-arrow-right ms-1"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="card rounded-4 p-5 text-center" style="background-color: #14171d; border: 1px solid rgba(255,255,255,0.08);">
+                <div class="fs-1 mb-3" style="color: #e50914;"><i class="bi bi-receipt"></i></div>
+                <h5 class="fw-bold text-light">No orders yet</h5>
+                <p class="text-secondary small mb-4">When you subscribe to a package, book a coach, or buy products, your orders will appear here.</p>
+                <div>
+                    <a asp-area="Customer" asp-controller="Home" asp-action="Index" class="btn gymhub-btn-primary px-4">
+                        <i class="bi bi-building me-1"></i> Find a Gym
+                    </a>
+                </div>
+            </div>
+        }
+    </div>
+</section>

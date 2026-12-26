@@ -1,0 +1,588 @@
+@model GymHub.ViewModel.Customer.GymDetailsVM
+
+@{
+    ViewData["Title"] = Model.Name;
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var isCustomer = User.IsInRole(CD.CUSTOMER);
+    var packagesReturnUrl = Context.Request.Path + Context.Request.QueryString + "#packages";
+    var productsReturnUrl = Context.Request.Path + Context.Request.QueryString + "#products";
+    var roundedRating = (int)Math.Round(Model.AverageRating, MidpointRounding.AwayFromZero);
+}
+
+<section class="py-4 py-lg-5" style="background: radial-gradient(circle at top right, rgba(229, 9, 20, 0.14), transparent 45%), #0b0d10;">
+    <div class="container">
+
+        <div class="mb-4">
+            <a asp-area="Customer" asp-controller="Home" asp-action="Index" class="gymhub-link-muted small">
+                <i class="bi bi-arrow-left me-1"></i> Back to Gyms
+            </a>
+        </div>
+
+        <!-- Gym Header -->
+        <div class="card rounded-4 overflow-hidden mb-4" style="background-color: #14171d; border: 1px solid rgba(229, 9, 20, 0.25);">
+            <div class="row g-0">
+                <div class="col-lg-5 gymhub-gym-main-gallery" data-gym-gallery>
+                    @{
+                        var galleryImages = new List<string>
+                        {
+                            string.IsNullOrWhiteSpace(Model.MainImage) ? "Default.png" : Model.MainImage!
+                        };
+                        galleryImages.AddRange(Model.SubImages
+                            .Where(si => !string.IsNullOrWhiteSpace(si))
+                            .Select(si =>
+                            {
+                                var name = si.Trim();
+                                // Legacy seeded sub-image names were stored without their .jpg extension.
+                                return System.IO.Path.HasExtension(name) ? name : name + ".jpg";
+                            }));
+                        var galleryCount = galleryImages.Count;
+                    }
+                    @for (var gi = 0; gi < galleryCount; gi++)
+                    {
+                        <img src="~/Admin/Images/Gym/@galleryImages[gi]"
+                             alt="@Model.Name image @(gi + 1)"
+                             class="gymhub-gym-main-slide @(gi == 0 ? "" : "d-none")"
+                             data-gallery-slide="@gi" />
+                    }
+                    @if (galleryCount > 1)
+                    {
+                        <button type="button" class="gymhub-gallery-arrow gymhub-gallery-prev" data-gallery-prev aria-label="Previous image">
+                            <i class="bi bi-chevron-left"></i>
+                        </button>
+                        <button type="button" class="gymhub-gallery-arrow gymhub-gallery-next" data-gallery-next aria-label="Next image">
+                            <i class="bi bi-chevron-right"></i>
+                        </button>
+                        <span class="gymhub-gallery-counter">
+                            <span data-gallery-current>1</span> / @galleryCount
+                        </span>
+                    }
+                </div>
+                <div class="col-lg-7 p-4 p-lg-5">
+                    <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-2">
+                        <h1 class="h2 fw-bold text-light mb-0">@Model.Name</h1>
+                        @if (Model.MinPrice.HasValue)
+                        {
+                            <span class="badge fs-6 px-3 py-2" style="background-color: rgba(229, 9, 20, 0.16); border: 1px solid rgba(229, 9, 20, 0.45); color: #ffb3b8;">
+                                From @Model.MinPrice.Value.ToString("N2") EGP
+                            </span>
+                        }
+                    </div>
+
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <span class="text-warning">
+                            @for (var s = 1; s <= 5; s++)
+                            {
+                                <i class="bi @(s <= roundedRating ? "bi-star-fill" : "bi-star")"></i>
+                            }
+                        </span>
+                        <span class="text-light small fw-semibold">@Model.AverageRating.ToString("0.0")</span>
+                        <span class="text-secondary small">(@Model.ReviewsCount review@(Model.ReviewsCount == 1 ? "" : "s"))</span>
+                    </div>
+
+                    <p class="text-secondary mb-4" style="white-space: pre-line;">
+                        @(string.IsNullOrWhiteSpace(Model.Description) ? "No description available." : Model.Description)
+                    </p>
+
+                    <div class="row g-3 small">
+                        <div class="col-md-6">
+                            <div class="text-secondary mb-1"><i class="bi bi-geo-alt-fill me-1" style="color: #e50914;"></i> Locations</div>
+                            @if (Model.Addresses.Any())
+                            {
+                                @foreach (var address in Model.Addresses)
+                                {
+                                    <div class="text-light">@address.Display</div>
+                                }
+                            }
+                            else
+                            {
+                                <div class="text-secondary">Address not listed yet</div>
+                            }
+                        </div>
+                        <div class="col-md-6">
+                            <div class="text-secondary mb-1"><i class="bi bi-telephone-fill me-1" style="color: #e50914;"></i> Contact</div>
+                            @if (!string.IsNullOrWhiteSpace(Model.Email))
+                            {
+                                <div class="text-light text-break">@Model.Email</div>
+                            }
+                            @if (Model.Phones.Any())
+                            {
+                                @foreach (var phone in Model.Phones)
+                                {
+                                    <div class="text-light">@phone</div>
+                                }
+                            }
+                            @if (string.IsNullOrWhiteSpace(Model.Email) && !Model.Phones.Any())
+                            {
+                                <div class="text-secondary">Contact not listed yet</div>
+                            }
+                        </div>
+                    </div>
+
+                    @if (Model.SocialLinks.Any())
+                    {
+                        <div class="d-flex flex-wrap gap-2 mt-3">
+                            @foreach (var link in Model.SocialLinks)
+                            {
+                                <a href="@link.Url" target="_blank" rel="noopener noreferrer"
+                                   class="btn btn-sm gymhub-btn-outline">
+                                    <i class="bi @link.Icon me-1"></i> @link.Label
+                                </a>
+                            }
+                        </div>
+                    }
+
+                    <div class="d-flex flex-wrap gap-2 mt-4 pt-2">
+                        <a href="#packages" class="btn gymhub-btn-primary px-4">
+                            <i class="bi bi-card-checklist me-1"></i> View Packages
+                        </a>
+                        <a href="#products" class="btn gymhub-btn-outline px-4">
+                            <i class="bi bi-bag me-1"></i> Shop Products
+                        </a>
+                        <a href="#reviews" class="btn gymhub-btn-outline px-4">
+                            <i class="bi bi-chat-square-text me-1"></i> Reviews
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sections, Packages & Coaches -->
+        <div id="packages" class="mb-5">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <div>
+                    <span class="text-uppercase fw-semibold small gymhub-eyebrow">Memberships & Coaching</span>
+                    <h2 class="h4 fw-bold text-light mb-0 mt-1">Sections, Packages &amp; Coaches</h2>
+                </div>
+            </div>
+
+            @if (Model.Sections.Any())
+            {
+                @foreach (var sec in Model.Sections)
+                {
+                    <div class="card rounded-4 mb-4" style="background-color: #14171d; border: 1px solid rgba(255,255,255,0.08);">
+                        <div class="card-body p-4">
+                            <div class="d-flex align-items-center gap-3 mb-3">
+                                <img src="~/GymAdmin/Images/Section/@(string.IsNullOrWhiteSpace(sec.MainImage) ? "Default.png" : sec.MainImage)"
+                                     alt="@sec.Name"
+                                     class="rounded-3"
+                                     style="width: 64px; height: 64px; object-fit: cover; border: 1px solid rgba(255,255,255,0.12);" />
+                                <div>
+                                    <h3 class="h5 fw-bold text-light mb-1">@sec.Name</h3>
+                                    <p class="text-secondary small mb-0">@(string.IsNullOrWhiteSpace(sec.Description) ? "No description available." : sec.Description)</p>
+                                </div>
+                            </div>
+
+                            @if (sec.Packages.Any())
+                            {
+                                <h4 class="text-secondary text-uppercase small fw-semibold mb-2" style="letter-spacing: 1px;">Packages</h4>
+                                <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3 mb-3">
+                                    @foreach (var package in sec.Packages)
+                                    {
+                                        <div class="col">
+                                            <div class="card h-100 rounded-4" style="background-color: #101318; border: 1px solid rgba(229, 9, 20, 0.22);">
+                                                <div class="card-body d-flex flex-column p-4">
+                                                    <h5 class="fw-bold text-light mb-1">@package.Title</h5>
+                                                    <div class="mb-3">
+                                                        <span class="fs-4 fw-bold" style="color: #ff3b47;">@package.Price.ToString("N2")</span>
+                                                        <span class="text-secondary small">EGP / @package.Duration days</span>
+                                                    </div>
+                                                    <ul class="list-unstyled small text-secondary mb-4 flex-grow-1">
+                                                        <li class="mb-1"><i class="bi bi-check-circle-fill me-2" style="color: #22c55e;"></i>Valid for @package.Duration days</li>
+                                                        @if (package.Invitation.HasValue)
+                                                        {
+                                                            <li class="mb-1"><i class="bi bi-person-plus-fill me-2" style="color: #ff3b47;"></i>@package.Invitation guest invitation(s)</li>
+                                                        }
+                                                        @if (package.Freeze.HasValue)
+                                                        {
+                                                            <li class="mb-1"><i class="bi bi-snow me-2" style="color: #ff3b47;"></i>@package.Freeze freeze day(s)</li>
+                                                        }
+                                                        @if (package.Massage.HasValue)
+                                                        {
+                                                            <li class="mb-1"><i class="bi bi-flower1 me-2" style="color: #ff3b47;"></i>@package.Massage massage session(s)</li>
+                                                        }
+                                                        @if (package.Spa.HasValue)
+                                                        {
+                                                            <li class="mb-1"><i class="bi bi-droplet-fill me-2" style="color: #ff3b47;"></i>@package.Spa spa session(s)</li>
+                                                        }
+                                                    </ul>
+
+                                                    @if (Model.IsCustomer)
+                                                    {
+                                                        <form asp-area="Customer" asp-controller="Cart" asp-action="AddPackage" method="post">
+                                                            <input type="hidden" name="packageId" value="@package.Id" />
+                                                            <input type="hidden" name="returnUrl" value="@packagesReturnUrl" />
+                                                            <button type="submit" class="btn gymhub-btn-primary w-100">
+                                                                <i class="bi bi-cart-plus me-1"></i> Subscribe
+                                                            </button>
+                                                        </form>
+                                                    }
+                                                    else if (!isAuthenticated)
+                                                    {
+                                                        <a asp-area="Identity" asp-controller="Account" asp-action="Login"
+                                                           class="btn gymhub-btn-primary w-100">
+                                                            Login to Subscribe
+                                                        </a>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="text-secondary small">Available for customer accounts only.</span>
+                                                    }
+                                                </div>
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            }
+
+                            @if (sec.Coaches.Any())
+                            {
+                                <h4 class="text-secondary text-uppercase small fw-semibold mb-2 mt-3" style="letter-spacing: 1px;">Coaches</h4>
+                                <div class="row row-cols-1 row-cols-md-2 g-3">
+                                    @foreach (var coach in sec.Coaches)
+                                    {
+                                        <div class="col">
+                                            <div class="card h-100 rounded-4" style="background-color: #101318; border: 1px solid rgba(255,255,255,0.08);">
+                                                <div class="card-body d-flex gap-3 p-3">
+                                                    <img src="~/GymAdmin/Images/Coach/@(string.IsNullOrWhiteSpace(coach.MainImage) ? "Default.png" : coach.MainImage)"
+                                                         alt="@coach.FullName"
+                                                         class="rounded-3 flex-shrink-0"
+                                                         style="width: 84px; height: 96px; object-fit: cover; border: 1px solid rgba(255,255,255,0.12);" />
+                                                    <div class="flex-grow-1 d-flex flex-column">
+                                                        <h5 class="fw-bold text-light mb-1">@coach.FullName</h5>
+                                                        <p class="text-secondary small mb-2">
+                                                            @(string.IsNullOrWhiteSpace(coach.Bio)
+                                                                ? "Personal coach"
+                                                                : (coach.Bio.Length > 110 ? coach.Bio.Substring(0, 110) + "…" : coach.Bio))
+                                                        </p>
+                                                        <div class="mt-auto d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                                            <span class="fw-semibold" style="color: #ff3b47;">
+                                                                @coach.Price.ToString("N2") <span class="text-secondary small fw-normal">EGP / 30 days</span>
+                                                            </span>
+                                                            @if (Model.IsCustomer)
+                                                            {
+                                                                <form asp-area="Customer" asp-controller="Cart" asp-action="AddCoach" method="post">
+                                                                    <input type="hidden" name="coachId" value="@coach.Id" />
+                                                                    <input type="hidden" name="returnUrl" value="@packagesReturnUrl" />
+                                                                    <button type="submit" class="btn btn-sm gymhub-btn-primary px-3">
+                                                                        <i class="bi bi-person-plus me-1"></i> Book Coach
+                                                                    </button>
+                                                                </form>
+                                                            }
+                                                            else if (!isAuthenticated)
+                                                            {
+                                                                <a asp-area="Identity" asp-controller="Account" asp-action="Login"
+                                                                   class="btn btn-sm gymhub-btn-primary px-3">
+                                                                    Login to Book
+                                                                </a>
+                                                            }
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            }
+
+                            @if (!sec.Packages.Any() && !sec.Coaches.Any())
+                            {
+                                <p class="text-secondary small mb-0">No packages or coaches in this section yet.</p>
+                            }
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="card rounded-4 p-4 text-center" style="background-color: #14171d; border: 1px solid rgba(255,255,255,0.08);">
+                    <p class="text-secondary mb-0">No sections, packages, or coaches have been added to this gym yet.</p>
+                </div>
+            }
+        </div>
+
+        <!-- Products -->
+        <div id="products" class="mb-5">
+            <div class="mb-3">
+                <span class="text-uppercase fw-semibold small gymhub-eyebrow">Gym Store</span>
+                <h2 class="h4 fw-bold text-light mb-0 mt-1">Products</h2>
+            </div>
+
+            @if (Model.Products.Any())
+            {
+                <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
+                    @foreach (var product in Model.Products)
+                    {
+                        var inStock = product.Stock > 0;
+                        <div class="col">
+                            <div class="card h-100 rounded-4 overflow-hidden" style="background-color: #14171d; border: 1px solid rgba(255,255,255,0.08);">
+                                <div style="height: 190px; background-color: #101318;">
+                                    <img src="~/GymAdmin/Images/Product/@(string.IsNullOrWhiteSpace(product.MainImage) ? "Default.png" : product.MainImage)"
+                                         alt="@product.Name"
+                                         class="w-100 h-100"
+                                         style="object-fit: cover;" />
+                                </div>
+                                <div class="card-body d-flex flex-column p-4">
+                                    <div class="d-flex flex-wrap gap-1 mb-2">
+                                        @if (!string.IsNullOrWhiteSpace(product.CategoryName))
+                                        {
+                                            <span class="badge" style="background-color: rgba(229, 9, 20, 0.16); border: 1px solid rgba(229, 9, 20, 0.4); color: #ffb3b8;">@product.CategoryName</span>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(product.BrandName))
+                                        {
+                                            <span class="badge" style="background-color: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #cbd5e1;">@product.BrandName</span>
+                                        }
+                                    </div>
+                                    <h5 class="fw-bold text-light mb-1">@product.Name</h5>
+                                    <p class="text-secondary small flex-grow-1 mb-2">
+                                        @(string.IsNullOrWhiteSpace(product.Description)
+                                            ? "No description available."
+                                            : (product.Description.Length > 110 ? product.Description.Substring(0, 110) + "…" : product.Description))
+                                    </p>
+                                    <div class="d-flex align-items-center justify-content-between mb-3">
+                                        <span class="fs-5 fw-bold" style="color: #ff3b47;">
+                                            @product.Price.ToString("N2") <span class="text-secondary small fw-normal">EGP</span>
+                                        </span>
+                                        @if (inStock)
+                                        {
+                                            <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-25">In stock: @product.Stock</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger bg-opacity-25 text-danger border border-danger border-opacity-25">Out of stock</span>
+                                        }
+                                    </div>
+
+                                    @if (product.SubImages.Any())
+                                    {
+                                        <div class="d-flex gap-2 mb-3 overflow-auto">
+                                            @foreach (var subImage in product.SubImages.Take(4))
+                                            {
+                                                <img src="~/GymAdmin/Images/Product/@subImage"
+                                                     alt="@product.Name"
+                                                     class="rounded-2"
+                                                     style="width: 48px; height: 40px; object-fit: cover; border: 1px solid rgba(255,255,255,0.12);" />
+                                            }
+                                        </div>
+                                    }
+
+                                    @if (Model.IsCustomer)
+                                    {
+                                        if (inStock)
+                                        {
+                                            <form asp-area="Customer" asp-controller="Cart" asp-action="AddProduct" method="post" class="mt-auto">
+                                                <input type="hidden" name="productId" value="@product.Id" />
+                                                <input type="hidden" name="returnUrl" value="@productsReturnUrl" />
+                                                <div class="row g-2">
+                                                    @if (product.Sizes.Any())
+                                                    {
+                                                        <div class="col-6">
+                                                            <label class="form-label text-secondary small mb-1">Size</label>
+                                                            <select name="size" class="form-select form-select-sm gymhub-input" required>
+                                                                <option value="">Select</option>
+                                                                @foreach (var size in product.Sizes)
+                                                                {
+                                                                    <option value="@size">@size</option>
+                                                                }
+                                                            </select>
+                                                        </div>
+                                                    }
+                                                    @if (product.Colors.Any())
+                                                    {
+                                                        <div class="col-6">
+                                                            <label class="form-label text-secondary small mb-1">Color</label>
+                                                            <select name="color" class="form-select form-select-sm gymhub-input" required>
+                                                                <option value="">Select</option>
+                                                                @foreach (var color in product.Colors)
+                                                                {
+                                                                    <option value="@color">@color</option>
+                                                                }
+                                                            </select>
+                                                        </div>
+                                                    }
+                                                    <div class="col-4">
+                                                        <label class="form-label text-secondary small mb-1">Qty</label>
+                                                        <input type="number" name="quantity" value="1" min="1" max="@Math.Min(product.Stock, 999)"
+                                                               class="form-control form-control-sm gymhub-input" required />
+                                                    </div>
+                                                    <div class="col-8 d-flex align-items-end">
+                                                        <button type="submit" class="btn btn-sm gymhub-btn-primary w-100">
+                                                            <i class="bi bi-cart-plus me-1"></i> Add to Cart
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <button type="button" class="btn btn-sm gymhub-btn-outline w-100 mt-auto" disabled>
+                                                Out of Stock
+                                            </button>
+                                        }
+                                    }
+                                    else if (!isAuthenticated)
+                                    {
+                                        <a asp-area="Identity" asp-controller="Account" asp-action="Login"
+                                           class="btn btn-sm gymhub-btn-primary w-100 mt-auto">
+                                            <i class="bi bi-cart-plus me-1"></i> Login to Buy
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-secondary small mt-auto">Available for customer accounts only.</span>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="card rounded-4 p-4 text-center" style="background-color: #14171d; border: 1px solid rgba(255,255,255,0.08);">
+                    <p class="text-secondary mb-0">No products are available in this gym's store yet.</p>
+                </div>
+            }
+        </div>
+
+        <!-- Reviews -->
+        <div id="reviews" class="mb-5">
+            <div class="mb-3">
+                <span class="text-uppercase fw-semibold small gymhub-eyebrow">Member Feedback</span>
+                <h2 class="h4 fw-bold text-light mb-0 mt-1">Reviews &amp; Ratings</h2>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-lg-8">
+                    @if (Model.Reviews.Any())
+                    {
+                        @foreach (var review in Model.Reviews)
+                        {
+                            <div class="card rounded-4 mb-3" style="background-color: #14171d; border: 1px solid @(review.IsMine ? "rgba(229, 9, 20, 0.4)" : "rgba(255,255,255,0.08)");">
+                                <div class="card-body p-4">
+                                    <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
+                                        <div class="d-flex align-items-center gap-3">
+                                            <div class="rounded-circle d-inline-flex align-items-center justify-content-center fw-bold"
+                                                 style="width: 42px; height: 42px; background-color: rgba(229, 9, 20, 0.18); color: #ff6b74; border: 1px solid rgba(229, 9, 20, 0.35);">
+                                                @(string.IsNullOrEmpty(review.CustomerName) ? "G" : review.CustomerName.Substring(0, 1).ToUpper())
+                                            </div>
+                                            <div>
+                                                <div class="text-light fw-semibold">
+                                                    @review.CustomerName
+                                                    @if (review.IsMine)
+                                                    {
+                                                        <span class="badge ms-1" style="background-color: rgba(229, 9, 20, 0.2); color: #ffb3b8; border: 1px solid rgba(229, 9, 20, 0.4);">You</span>
+                                                    }
+                                                </div>
+                                                <div class="text-secondary small">@review.CreatedAt.ToString("yyyy-MM-dd")</div>
+                                            </div>
+                                        </div>
+                                        <span class="text-warning text-nowrap">
+                                            @for (var s = 1; s <= 5; s++)
+                                            {
+                                                <i class="bi @(s <= review.Stars ? "bi-star-fill" : "bi-star")"></i>
+                                            }
+                                        </span>
+                                    </div>
+                                    @if (!string.IsNullOrWhiteSpace(review.Comment))
+                                    {
+                                        <p class="text-secondary mb-0" style="white-space: pre-line;">@review.Comment</p>
+                                    }
+                                    else
+                                    {
+                                        <p class="text-secondary fst-italic mb-0">No comment provided.</p>
+                                    }
+
+                                    @if (review.IsMine)
+                                    {
+                                        <div class="mt-3 pt-3 border-top border-secondary border-opacity-25 d-flex justify-content-end">
+                                            <form asp-area="Customer" asp-controller="Reviews" asp-action="Delete" method="post"
+                                                  class="d-inline delete-form"
+                                                  data-confirm-title="Delete your review?"
+                                                  data-confirm-text="You won't be able to recover this review!">
+                                                <input type="hidden" name="id" value="@review.Id" />
+                                                <input type="hidden" name="gymId" value="@Model.Id" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                    <i class="bi bi-trash me-1"></i> Delete Review
+                                                </button>
+                                            </form>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="card rounded-4 p-4 text-center" style="background-color: #14171d; border: 1px solid rgba(255,255,255,0.08);">
+                            <div class="fs-1 mb-2 text-secondary"><i class="bi bi-chat-square-text"></i></div>
+                            <p class="text-secondary mb-0">No reviews yet. Be the first to review @Model.Name!</p>
+                        </div>
+                    }
+                </div>
+
+                <div class="col-lg-4">
+                    @if (Model.IsCustomer)
+                    {
+                        <div class="card rounded-4" style="background-color: #14171d; border: 1px solid rgba(229, 9, 20, 0.25);">
+                            <div class="card-body p-4">
+                                <h5 class="fw-bold text-light mb-1">@(Model.HasMyReview ? "Update Your Review" : "Write a Review")</h5>
+                                <p class="text-secondary small mb-3">
+                                    @(Model.HasMyReview
+                                        ? "Change your rating or comment below."
+                                        : "Share your experience with other GymHub members.")
+                                </p>
+                                <form asp-area="Customer" asp-controller="Reviews" asp-action="Save" method="post">
+                                    <input type="hidden" name="GymId" value="@Model.Id" />
+                                    <div class="mb-3">
+                                        <label for="reviewStars" class="form-label text-light small fw-semibold">Your Rating</label>
+                                        <select id="reviewStars" name="Stars" class="form-select gymhub-input" required>
+                                            @for (var star = 5; star >= 1; star--)
+                                            {
+                                                <option value="@star" selected="@(Model.ReviewForm.Stars == star)">
+                                                    @star ★ @(star == 5 ? "(Excellent)" : star == 4 ? "(Very Good)" : star == 3 ? "(Good)" : star == 2 ? "(Fair)" : "(Poor)")
+                                                </option>
+                                            }
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="reviewComment" class="form-label text-light small fw-semibold">Comment (optional)</label>
+                                        <textarea id="reviewComment" name="Comment" rows="4" maxlength="500"
+                                                  class="form-control gymhub-input"
+                                                  placeholder="Tell us about the equipment, staff, and atmosphere...">@Model.ReviewForm.Comment</textarea>
+                                    </div>
+                                    <button type="submit" class="btn gymhub-btn-primary w-100">
+                                        <i class="bi bi-send me-1"></i> @(Model.HasMyReview ? "Update Review" : "Submit Review")
+                                    </button>
+                                    <p class="text-secondary small mb-0 mt-2">One review per gym — you can edit or delete yours at any time.</p>
+                                </form>
+                            </div>
+                        </div>
+                    }
+                    else if (!isAuthenticated)
+                    {
+                        <div class="card rounded-4" style="background-color: #14171d; border: 1px solid rgba(255,255,255,0.08);">
+                            <div class="card-body p-4 text-center">
+                                <div class="fs-2 mb-2" style="color: #e50914;"><i class="bi bi-person-lock"></i></div>
+                                <h5 class="fw-bold text-light">Want to leave a review?</h5>
+                                <p class="text-secondary small mb-3">Sign in with your customer account to rate this gym.</p>
+                                <a asp-area="Identity" asp-controller="Account" asp-action="Login"
+                                   class="btn gymhub-btn-primary w-100">
+                                    <i class="bi bi-box-arrow-in-right me-1"></i> Login
+                                </a>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="card rounded-4" style="background-color: #14171d; border: 1px solid rgba(255,255,255,0.08);">
+                            <div class="card-body p-4 text-center">
+                                <p class="text-secondary small mb-0">Reviews can only be written by customer accounts.</p>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+    </div>
+</section>

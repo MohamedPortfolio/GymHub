@@ -1,0 +1,114 @@
+﻿@model GymHub.ViewModel.SuperAdmin.AppUserVM
+
+@{
+    ViewData["Title"] = "Create User";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold text-light mb-1">Create New User</h4>
+        <p class="text-secondary small mb-0">Add a user account and assign one or more roles.</p>
+    </div>
+
+    <a asp-area="SuperAdmin" asp-controller="User" asp-action="Index" class="btn btn-outline-light btn-sm px-3">
+        <i class="bi bi-arrow-left me-1"></i> Back to Users
+    </a>
+</div>
+
+<div class="card gymhub-admin-card p-4">
+    <form asp-area="SuperAdmin" asp-controller="User" asp-action="Create" method="post">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="FullName" class="form-label text-light small fw-semibold">Full Name</label>
+                <input asp-for="FullName" class="form-control gymhub-input" placeholder="Enter full name" />
+                <span asp-validation-for="FullName" class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="UserName" class="form-label text-light small fw-semibold">Username</label>
+                <input asp-for="UserName" class="form-control gymhub-input" placeholder="Enter username" />
+                <span asp-validation-for="UserName" class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="Email" class="form-label text-light small fw-semibold">Email</label>
+                <input asp-for="Email" class="form-control gymhub-input" placeholder="name@example.com" />
+                <span asp-validation-for="Email" class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="PhoneNumber" class="form-label text-light small fw-semibold">Phone Number</label>
+                <input asp-for="PhoneNumber" class="form-control gymhub-input" placeholder="Optional phone number" />
+                <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="Password" class="form-label text-light small fw-semibold">Password</label>
+                <div class="input-group">
+                    <input asp-for="Password" type="password" id="passwordInput" class="form-control gymhub-input" placeholder="Enter password" autocomplete="new-password" />
+                    <button type="button" class="btn btn-outline-secondary toggle-password" data-target="passwordInput" aria-label="Show password">
+                        <i class="bi bi-eye"></i>
+                    </button>
+                </div>
+                <span asp-validation-for="Password" class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="ConfirmPassword" class="form-label text-light small fw-semibold">Confirm Password</label>
+                <div class="input-group">
+                    <input asp-for="ConfirmPassword" type="password" id="confirmPasswordInput" class="form-control gymhub-input" placeholder="Confirm password" autocomplete="new-password" />
+                    <button type="button" class="btn btn-outline-secondary toggle-password" data-target="confirmPasswordInput" aria-label="Show password">
+                        <i class="bi bi-eye"></i>
+                    </button>
+                </div>
+                <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+            </div>
+
+            <div class="col-12 mt-3">
+                <label class="form-label text-light small fw-semibold d-block">Assign Roles</label>
+                <div class="d-flex flex-wrap gap-3 p-3 rounded-3" style="background-color: #1c2028; border: 1px solid #2e3440;">
+                    @foreach (var role in Model.AvailableRoles)
+                    {
+                        <div class="form-check">
+                            <input class="form-check-input"
+                                   type="checkbox"
+                                   name="Roles"
+                                   value="@role"
+                                   id="role_@role"
+                                   checked="@Model.Roles.Contains(role)" />
+                            <label class="form-check-label text-light small" for="role_@role">@role</label>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top border-secondary border-opacity-25">
+            <a asp-area="SuperAdmin" asp-controller="User" asp-action="Index" class="btn btn-outline-secondary px-4">
+                Cancel
+            </a>
+            <button type="submit" class="btn gymhub-btn-primary px-4">
+                <i class="bi bi-check-lg me-1"></i> Create User
+            </button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.querySelectorAll(".toggle-password").forEach(btn => {
+            btn.addEventListener("click", function () {
+                const input = document.getElementById(this.dataset.target);
+                const icon = this.querySelector("i");
+                const isPassword = input.type === "password";
+
+                input.type = isPassword ? "text" : "password";
+                icon.classList.toggle("bi-eye", !isPassword);
+                icon.classList.toggle("bi-eye-slash", isPassword);
+            });
+        });
+    </script>
+}

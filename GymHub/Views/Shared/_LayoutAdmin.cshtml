@@ -1,8 +1,23 @@
-﻿@using GymHub.Utilities
+@using GymHub.Utilities
 @{
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
 }
+@inject UserManager<ApplicationUser> UserManager
+@inject IRepository<Gym> GymRepository
 
+@{
+    string? gymName = null;
+
+    if (User.IsInRole(CD.GYM_ADMIN))
+    {
+        var userId = UserManager.GetUserId(User);
+        if (!string.IsNullOrEmpty(userId))
+        {
+            var gym = await GymRepository.GetOneAsync(g => g.AdminUserId == userId);
+            gymName = gym?.Name;
+        }
+    }
+}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -11,13 +26,13 @@
     <title>@ViewData["Title"] - GymHub Admin</title>
 
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" />
-    <link href="~/admin/css/style.css" rel="stylesheet" asp-append-version="true"/>
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/lib/toastr/toastr.min.css" />
+    <link href="~/Admin/css/Style.css" rel="stylesheet" asp-append-version="true" />
 </head>
 
 <body class="gymhub-admin-body">
-    <div class="d-flex min-vh-100">
+    <div class="gymhub-admin-shell d-flex min-vh-100">
 
         <!-- Desktop Sidebar -->
         <aside class="gymhub-sidebar d-none d-lg-flex flex-column p-3">
@@ -26,7 +41,7 @@
                     Gym<span style="color: #e50914;">Hub</span>
                 </a>
                 <span class="badge bg-danger bg-opacity-25 text-danger border border-danger border-opacity-25 small">
-                    @(User.IsInRole(CD.SUPER_ADMIN) ? "SuperAdmin" : "GymAdmin")
+                    @(User.IsInRole(CD.SUPER_ADMIN) ? "SuperAdmin" : (gymName ?? "GymAdmin"))
                 </span>
             </div>
 
@@ -46,17 +61,12 @@
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link @(currentController == "Category" ? "active" : "")"
-                           asp-area="SuperAdmin" asp-controller="Category" asp-action="Index">
-                            <i class="bi bi-tags"></i> Categories
+                        <a class="nav-link @(currentController == "User" ? "active" : "")"
+                           asp-area="SuperAdmin" asp-controller="User" asp-action="Index">
+                            <i class="bi bi-people-fill"></i> Users
                         </a>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link @(currentController == "Brand" ? "active" : "")"
-                           asp-area="SuperAdmin" asp-controller="Brand" asp-action="Index">
-                            <i class="bi bi-award"></i> Brands
-                        </a>
-                    </li>
+
                 }
                 else if (User.IsInRole(CD.GYM_ADMIN))
                 {
@@ -91,6 +101,18 @@
                         </a>
                     </li>
                     <li class="nav-item">
+                        <a class="nav-link @(currentController == "Category" ? "active" : "")"
+                           asp-area="GymAdmin" asp-controller="Category" asp-action="Index">
+                            <i class="bi bi-tags"></i> Categories
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link @(currentController == "Brand" ? "active" : "")"
+                           asp-area="GymAdmin" asp-controller="Brand" asp-action="Index">
+                            <i class="bi bi-award"></i> Brands
+                        </a>
+                    </li>
+                    <li class="nav-item">
                         <a class="nav-link @(currentController == "Subscription" ? "active" : "")"
                            asp-area="GymAdmin" asp-controller="Subscription" asp-action="Index">
                             <i class="bi bi-people"></i> Subscribers
@@ -113,35 +135,66 @@
         </aside>
 
         <!-- Main Content Area -->
-        <div class="flex-grow-1 d-flex flex-column min-w-0">
+        <div class="gymhub-admin-main flex-grow-1 d-flex flex-column">
 
             <!-- Topbar -->
-            <header class="gymhub-topbar px-3 px-lg-4 py-3 d-flex justify-content-between align-items-center">
-                <div class="d-flex align-items-center gap-3">
-                    <button class="btn btn-outline-secondary btn-sm d-lg-none"
+            <header class="gymhub-topbar px-3 px-lg-4 py-3 d-flex justify-content-between align-items-center gap-2">
+                <div class="d-flex align-items-center gap-2 gap-lg-3" style="min-width: 0;">
+                    <button class="btn btn-outline-secondary btn-sm d-lg-none flex-shrink-0"
                             type="button"
                             data-bs-toggle="offcanvas"
                             data-bs-target="#mobileSidebar">
                         <i class="bi bi-list fs-5"></i>
                     </button>
-                    <h5 class="mb-0 fw-bold text-light">@ViewData["Title"]</h5>
+                    <h5 class="mb-0 fw-bold text-light text-truncate">@ViewData["Title"]</h5>
                 </div>
 
-                <div class="d-flex align-items-center gap-3">
-                    <span class="text-secondary small d-none sm-inline">
-                        <i class="bi bi-person-circle text-danger me-1"></i>
-                        @User.Identity?.Name
-                    </span>
-                    <form asp-area="Identity" asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
-                        <button type="submit" class="btn btn-sm btn-outline-danger">
-                            <i class="bi bi-box-arrow-right me-1"></i> Logout
-                        </button>
-                    </form>
+                <div class="d-flex align-items-center gap-2 gap-lg-3 flex-shrink-0">
+                    <!-- Profile menu: single account dropdown (profile page + logout), same pattern as the customer header -->
+                    <div class="dropdown">
+                        <a class="gymhub-admin-user dropdown-toggle d-flex align-items-center gap-2 text-light text-decoration-none"
+                           href="#"
+                           id="gymhubAdminUserMenu"
+                           role="button"
+                           data-bs-toggle="dropdown"
+                           aria-expanded="false"
+                           title="Open account menu">
+                            <i class="bi bi-person-circle fs-5" style="color: #e50914;"></i>
+                            <span class="small d-none d-sm-inline">@User.Identity?.Name</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark shadow-lg gymhub-admin-user-menu"
+                            aria-labelledby="gymhubAdminUserMenu">
+                            @if (User.IsInRole(CD.GYM_ADMIN))
+                            {
+                                <li>
+                                    <a class="dropdown-item py-2" asp-area="GymAdmin" asp-controller="GymProfile" asp-action="Index">
+                                        <i class="bi bi-building-gear me-2" style="color: #ff3b47;"></i> Gym Profile
+                                    </a>
+                                </li>
+                            }
+                            else if (User.IsInRole(CD.SUPER_ADMIN))
+                            {
+                                <li>
+                                    <a class="dropdown-item py-2" asp-area="SuperAdmin" asp-controller="Home" asp-action="Index">
+                                        <i class="bi bi-speedometer2 me-2" style="color: #ff3b47;"></i> Dashboard
+                                    </a>
+                                </li>
+                            }
+                            <li><hr class="dropdown-divider border-secondary" /></li>
+                            <li>
+                                <form asp-area="Identity" asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                                    <button type="submit" class="dropdown-item py-2 text-danger">
+                                        <i class="bi bi-box-arrow-right me-2"></i> Logout
+                                    </button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
                 </div>
             </header>
 
             <!-- Page Body -->
-            <main class="p-3 p-lg-4 flex-grow-1">
+            <main class="gymhub-admin-content p-3 p-lg-4 flex-grow-1">
                 @RenderBody()
             </main>
 
@@ -159,8 +212,7 @@
             {
                 <a class="btn btn-dark text-start" asp-area="SuperAdmin" asp-controller="Home" asp-action="Index">Dashboard</a>
                 <a class="btn btn-dark text-start" asp-area="SuperAdmin" asp-controller="Gym" asp-action="Index">Gyms</a>
-                <a class="btn btn-dark text-start" asp-area="SuperAdmin" asp-controller="Category" asp-action="Index">Categories</a>
-                <a class="btn btn-dark text-start" asp-area="SuperAdmin" asp-controller="Brand" asp-action="Index">Brands</a>
+                <a class="btn btn-dark text-start" asp-area="SuperAdmin" asp-controller="User" asp-action="Index">Users</a>
             }
             else if (User.IsInRole(CD.GYM_ADMIN))
             {
@@ -169,6 +221,8 @@
                 <a class="btn btn-dark text-start" asp-area="GymAdmin" asp-controller="Package" asp-action="Index">Packages</a>
                 <a class="btn btn-dark text-start" asp-area="GymAdmin" asp-controller="Coach" asp-action="Index">Coaches</a>
                 <a class="btn btn-dark text-start" asp-area="GymAdmin" asp-controller="Product" asp-action="Index">Products</a>
+                <a class="btn btn-dark text-start" asp-area="GymAdmin" asp-controller="Category" asp-action="Index">Categories</a>
+                <a class="btn btn-dark text-start" asp-area="GymAdmin" asp-controller="Brand" asp-action="Index">Brands</a>
                 <a class="btn btn-dark text-start" asp-area="GymAdmin" asp-controller="Subscription" asp-action="Index">Subscribers</a>
                 <a class="btn btn-dark text-start" asp-area="GymAdmin" asp-controller="Order" asp-action="Index">Orders</a>
             }
@@ -177,24 +231,11 @@
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-    @if (TempData["Successful"] != null)
-    {
-        <script>
-            toastr.options = { positionClass: "toast-top-right", timeOut: 4000 };
-            toastr.success(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(TempData["Successful"])));
-        </script>
-    }
-    @if (TempData["Error"] != null)
-    {
-        <script>
-            toastr.options = { positionClass: "toast-top-right", timeOut: 4000 };
-            toastr.error(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(TempData["Error"])));
-        </script>
-    }
-
+    <script src="~/lib/toastr/toastr.min.js"></script>
+    <script src="~/lib/sweetalert2/sweetalert2.all.min.js"></script>
+    <script src="~/lib/chart.js/chart.umd.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <partial name="_NotificationPartial" />
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

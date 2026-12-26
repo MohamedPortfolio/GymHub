@@ -1,1 +1,281 @@
-﻿
+﻿@model GymHub.ViewModel.SuperAdmin.DashboardVM
+
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<!-- Page Header -->
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
+    <div>
+        <h4 class="fw-bold text-light mb-1">Platform Overview</h4>
+        <p class="text-secondary small mb-0">Live statistics across gyms, users, subscriptions, and store activity.</p>
+    </div>
+
+    <a asp-area="SuperAdmin"
+       asp-controller="User"
+       asp-action="Index"
+       class="btn gymhub-btn-primary px-4">
+        <i class="bi bi-people-fill me-1"></i> Manage Users
+    </a>
+</div>
+
+<!-- Main KPI Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-xl-3">
+        <div class="card gymhub-admin-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="text-secondary small fw-semibold">Total Users</span>
+                <i class="bi bi-people-fill fs-5" style="color: #e50914;"></i>
+            </div>
+            <h3 class="fw-bold text-light mb-0">@Model.TotalUsers</h3>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-4 col-xl-3">
+        <div class="card gymhub-admin-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="text-secondary small fw-semibold">Total Gyms</span>
+                <i class="bi bi-building fs-5" style="color: #e50914;"></i>
+            </div>
+            <h3 class="fw-bold text-light mb-0">@Model.TotalGyms</h3>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-4 col-xl-3">
+        <div class="card gymhub-admin-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="text-secondary small fw-semibold">Customers</span>
+                <i class="bi bi-person-check-fill fs-5" style="color: #e50914;"></i>
+            </div>
+            <h3 class="fw-bold text-light mb-0">@Model.TotalCustomers</h3>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-4 col-xl-3">
+        <div class="card gymhub-admin-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="text-secondary small fw-semibold">Active Subscriptions</span>
+                <i class="bi bi-patch-check-fill fs-5 text-success"></i>
+            </div>
+            <h3 class="fw-bold text-light mb-0">@Model.ActiveSubscriptions</h3>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-4 col-xl-3">
+        <div class="card gymhub-admin-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="text-secondary small fw-semibold">Coaches</span>
+                <i class="bi bi-person-badge-fill fs-5 text-info"></i>
+            </div>
+            <h3 class="fw-bold text-light mb-0">@Model.TotalCoaches</h3>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-4 col-xl-3">
+        <div class="card gymhub-admin-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="text-secondary small fw-semibold">Products</span>
+                <i class="bi bi-box-seam-fill fs-5 text-warning"></i>
+            </div>
+            <h3 class="fw-bold text-light mb-0">@Model.TotalProducts</h3>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-4 col-xl-3">
+        <div class="card gymhub-admin-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="text-secondary small fw-semibold">Total Orders</span>
+                <i class="bi bi-receipt fs-5" style="color: #ff4d58;"></i>
+            </div>
+            <h3 class="fw-bold text-light mb-0">@Model.TotalOrders</h3>
+        </div>
+    </div>
+
+    <!-- Top Rated Gym Highlight -->
+    <div class="col-6 col-md-4 col-xl-3">
+        <div class="card gymhub-admin-card p-3 h-100" style="border-color: rgba(229, 9, 20, 0.4);">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="text-secondary small fw-semibold">Top Rated Gym</span>
+                <i class="bi bi-star-fill fs-5 text-warning"></i>
+            </div>
+            @if (!string.IsNullOrEmpty(Model.TopRatedGymName))
+            {
+                <h6 class="fw-bold text-light mb-1 text-truncate" title="@Model.TopRatedGymName">
+                    @Model.TopRatedGymName
+                </h6>
+                <span class="badge bg-warning bg-opacity-25 text-warning border border-warning border-opacity-25">
+                    @Model.TopRatedGymRating.ToString("0.0") ★
+                </span>
+            }
+            else
+            {
+                <span class="text-secondary small">No gyms yet</span>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-3 mb-4">
+    <!-- Bar Chart -->
+    <div class="col-lg-7">
+        <div class="card gymhub-admin-card p-3 p-lg-4 h-100">
+            <h6 class="fw-bold text-light mb-3">
+                <i class="bi bi-bar-chart-fill me-2" style="color: #e50914;"></i>Platform Entities Overview
+            </h6>
+            <div style="position: relative; height: 290px;">
+                <canvas id="entitiesBarChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Doughnut Chart -->
+    <div class="col-lg-5">
+        <div class="card gymhub-admin-card p-3 p-lg-4 h-100">
+            <h6 class="fw-bold text-light mb-3">
+                <i class="bi bi-pie-chart-fill me-2" style="color: #e50914;"></i>Users by Role
+            </h6>
+            <div style="position: relative; height: 290px;">
+                <canvas id="rolesDoughnutChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Top 5 Gyms Table -->
+<div class="card gymhub-admin-card p-3 p-lg-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold text-light mb-0">
+            <i class="bi bi-trophy-fill me-2 text-warning"></i>Top 5 Gyms by Rating
+        </h6>
+        <span class="text-secondary small">
+            Categories: <strong class="text-light">@Model.TotalCategories</strong> &nbsp;|&nbsp;
+            Brands: <strong class="text-light">@Model.TotalBrands</strong>
+        </span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-dark table-hover align-middle mb-0" style="background-color: transparent;">
+            <thead>
+                <tr class="text-secondary small border-bottom border-secondary border-opacity-25">
+                    <th>#</th>
+                    <th>Gym Name</th>
+                    <th>Average Rating</th>
+                    <th>Reviews Count</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.TopRatedGyms.Any())
+                {
+                    <tr>
+                        <td colspan="4" class="text-center text-secondary py-4">
+                            No gyms available yet.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    var rank = 1;
+                    foreach (var gym in Model.TopRatedGyms)
+                    {
+                        <tr class="border-bottom border-secondary border-opacity-10">
+                            <td class="text-secondary fw-semibold">@rank</td>
+                            <td class="text-light fw-semibold">@gym.Name</td>
+                            <td>
+                                <span class="badge bg-warning bg-opacity-25 text-warning border border-warning border-opacity-25">
+                                    @gym.AverageRating.ToString("0.0") ★
+                                </span>
+                            </td>
+                            <td class="text-secondary">@gym.ReviewsCount</td>
+                        </tr>
+                        rank++;
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // 1. Bar Chart: Platform Entities
+        const entitiesCtx = document.getElementById('entitiesBarChart');
+        if (entitiesCtx) {
+            new Chart(entitiesCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Gyms', 'Customers', 'Coaches', 'Products', 'Active Subs', 'Orders', 'Categories', 'Brands'],
+                    datasets: [{
+                        label: 'Total Records',
+                        data: [
+                                    @Model.TotalGyms,
+                                    @Model.TotalCustomers,
+                                    @Model.TotalCoaches,
+                                    @Model.TotalProducts,
+                                    @Model.ActiveSubscriptions,
+                                    @Model.TotalOrders,
+                                    @Model.TotalCategories,
+                            @Model.TotalBrands
+                        ],
+                        backgroundColor: 'rgba(229, 9, 20, 0.78)',
+                        borderColor: '#e50914',
+                        borderWidth: 1,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { color: '#9ca3af', precision: 0 },
+                            grid: { color: 'rgba(255, 255, 255, 0.06)' }
+                        },
+                        x: {
+                            ticks: { color: '#9ca3af' },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 2. Doughnut Chart: Users by Role
+        const rolesCtx = document.getElementById('rolesDoughnutChart');
+        if (rolesCtx) {
+            new Chart(rolesCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['SuperAdmin', 'GymAdmin', 'Customer', 'Employees'],
+                    datasets: [{
+                        data: [
+                                    @Model.SuperAdminsCount,
+                                    @Model.GymAdminsCount,
+                                    @Model.CustomersCount,
+                            @Model.EmployeesCount
+
+                        ],
+                        backgroundColor: ['#e50914', '#f5a623', '#64748b','#852147'],
+                        borderColor: '#14171d',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '62%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: '#e2e8f0', padding: 16 }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+}

@@ -8,9 +8,6 @@
         public int? PackageId { get; set; }
         [ForeignKey(nameof(PackageId))]
         public Package? Package { get; set; }
-        public int? CoachId { get; set; }
-        [ForeignKey(nameof(CoachId))]
-        public Coach? Coach { get; set; }
         public int? GymId { get; set; }
         [ForeignKey(nameof(GymId))]
         public Gym? Gym { get; set; }
@@ -18,6 +15,7 @@
         [ForeignKey(nameof(CustomerId))]
         public Customer Customer { get; set; }
         public ICollection<CartProduct> CartProducts { get; set; } = new List<CartProduct>();
+        public ICollection<CartCoach> CoachItems { get; set; } = new List<CartCoach>();
 
     }
 }

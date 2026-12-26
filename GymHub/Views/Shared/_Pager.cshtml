@@ -1,0 +1,124 @@
+@model GymHub.ViewModel.SuperAdmin.PagerVM
+@using System.Globalization
+
+@functions {
+    private Dictionary<string, string> PageRoute(int page)
+    {
+        var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (Model.RouteValues != null)
+        {
+            foreach (var pair in Model.RouteValues)
+            {
+                values[pair.Key] = pair.Value;
+            }
+        }
+
+        values["page"] = page.ToString(CultureInfo.InvariantCulture);
+        if (Model.PageSize > 0)
+        {
+            values["pageSize"] = Model.PageSize.ToString(CultureInfo.InvariantCulture);
+        }
+
+        return values;
+    }
+}
+
+@{
+    var totalPages = Math.Max(Model.TotalPages, 1);
+    var startPage = Math.Max(1, Model.Page - 2);
+    var endPage = Math.Min(totalPages, Model.Page + 2);
+}
+
+<div class="gymhub-pager d-flex flex-column flex-md-row justify-content-between align-items-center gap-3 mt-4 pt-3">
+    <div class="gymhub-pager-info small">
+        Showing <span class="text-light fw-semibold">@Model.FirstItemNumber &ndash; @Model.LastItemNumber</span>
+        of <span class="text-light fw-semibold">@Model.TotalCount</span>
+        @if (Model.TotalPages > 1)
+        {
+            <span class="mx-1 text-secondary">&bull;</span>
+            <span>Page <span class="text-light fw-semibold">@Model.Page</span> of <span class="text-light fw-semibold">@Model.TotalPages</span></span>
+        }
+    </div>
+
+    @if (Model.TotalPages > 1)
+    {
+        <nav aria-label="Pagination">
+            <ul class="pagination mb-0">
+                <li class="page-item @(Model.HasPreviousPage ? "" : "disabled")">
+                    @if (Model.HasPreviousPage)
+                    {
+                        <a class="page-link" aria-label="Previous page"
+                           asp-area="@Model.Area"
+                           asp-controller="@Model.Controller"
+                           asp-action="@Model.Action"
+                           asp-all-route-data="PageRoute(Model.Page - 1)">
+                            <i class="bi bi-chevron-left me-1"></i> Prev
+                        </a>
+                    }
+                    else
+                    {
+                        <span class="page-link"><i class="bi bi-chevron-left me-1"></i> Prev</span>
+                    }
+                </li>
+
+                @if (startPage > 1)
+                {
+                    <li class="page-item">
+                        <a class="page-link"
+                           asp-area="@Model.Area"
+                           asp-controller="@Model.Controller"
+                           asp-action="@Model.Action"
+                           asp-all-route-data="PageRoute(1)">1</a>
+                    </li>
+                    @if (startPage > 2)
+                    {
+                        <li class="page-item disabled"><span class="page-link px-2">&hellip;</span></li>
+                    }
+                }
+
+                @for (var p = startPage; p <= endPage; p++)
+                {
+                    <li class="page-item @(p == Model.Page ? "active" : "")" aria-current="@(p == Model.Page ? "page" : null)">
+                        <a class="page-link"
+                           asp-area="@Model.Area"
+                           asp-controller="@Model.Controller"
+                           asp-action="@Model.Action"
+                           asp-all-route-data="PageRoute(p)">@p</a>
+                    </li>
+                }
+
+                @if (endPage < Model.TotalPages)
+                {
+                    @if (endPage < Model.TotalPages - 1)
+                    {
+                        <li class="page-item disabled"><span class="page-link px-2">&hellip;</span></li>
+                    }
+                    <li class="page-item">
+                        <a class="page-link"
+                           asp-area="@Model.Area"
+                           asp-controller="@Model.Controller"
+                           asp-action="@Model.Action"
+                           asp-all-route-data="PageRoute(Model.TotalPages)">@Model.TotalPages</a>
+                    </li>
+                }
+
+                <li class="page-item @(Model.HasNextPage ? "" : "disabled")">
+                    @if (Model.HasNextPage)
+                    {
+                        <a class="page-link" aria-label="Next page"
+                           asp-area="@Model.Area"
+                           asp-controller="@Model.Controller"
+                           asp-action="@Model.Action"
+                           asp-all-route-data="PageRoute(Model.Page + 1)">
+                            Next <i class="bi bi-chevron-right ms-1"></i>
+                        </a>
+                    }
+                    else
+                    {
+                        <span class="page-link">Next <i class="bi bi-chevron-right ms-1"></i></span>
+                    }
+                </li>
+            </ul>
+        </nav>
+    }
+</div>

@@ -1,0 +1,129 @@
+@model GymHub.ViewModel.GymAdmin.CoachVM
+
+@{
+    ViewData["Title"] = "Create Coach";
+    Layout = "_LayoutAdmin";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold text-light mb-1">Create Coach</h4>
+        <p class="text-secondary small mb-0">Add a new coach to your gym.</p>
+    </div>
+
+    <a asp-area="GymAdmin"
+       asp-controller="Coach"
+       asp-action="Index"
+       class="btn btn-outline-light btn-sm px-3">
+        <i class="bi bi-arrow-left me-1"></i> Back to Coaches
+    </a>
+</div>
+
+<div class="card gymhub-admin-card p-4">
+    <form asp-area="GymAdmin"
+          asp-controller="Coach"
+          asp-action="Create"
+          method="post"
+          enctype="multipart/form-data">
+
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="FName" class="form-label text-light small fw-semibold">First Name</label>
+                <input asp-for="FName" class="form-control gymhub-input" placeholder="Enter first name" />
+                <span asp-validation-for="FName" class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="LName" class="form-label text-light small fw-semibold">Last Name</label>
+                <input asp-for="LName" class="form-control gymhub-input" placeholder="Enter last name" />
+                <span asp-validation-for="LName" class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="Price" class="form-label text-light small fw-semibold">Monthly Price</label>
+                <input asp-for="Price" type="number" step="0.01" min="0" class="form-control gymhub-input" placeholder="Enter coach price" />
+                <span asp-validation-for="Price" class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="SectionId" class="form-label text-light small fw-semibold">Section</label>
+                <select asp-for="SectionId" asp-items="Model.Sections" class="form-select gymhub-input">
+                    <option value="">-- Select Section --</option>
+                </select>
+                <span asp-validation-for="SectionId" class="text-danger small"></span>
+            </div>
+
+            <div class="col-12">
+                <label asp-for="Bio" class="form-label text-light small fw-semibold">Bio</label>
+                <textarea asp-for="Bio" class="form-control gymhub-input" rows="3" placeholder="Enter coach description"></textarea>
+                <span asp-validation-for="Bio" class="text-danger small"></span>
+            </div>
+
+            <div class="col-12">
+                <label class="form-label text-light small fw-semibold">Coach Image</label>
+                <div class="p-3 rounded-3 text-center" style="background-color: #1c2028; border: 1px solid #2e3440;">
+                    <img id="imagePreview"
+                         src="@Url.Content("~/GymAdmin/Images/Coach/Default.png")"
+                         alt="Coach Preview"
+                         class="rounded-3 mb-3"
+                         style="width: 100%; max-width: 240px; height: 150px; object-fit: cover; border: 1px solid rgba(255,255,255,0.12);" />
+
+                    <div>
+                        <label for="imageInput" class="btn btn-sm btn-outline-light px-3">
+                            <i class="bi bi-camera me-1"></i> Choose Image
+                        </label>
+                        <input asp-for="ImageFile" type="file" accept="image/*" id="imageInput" class="d-none" />
+                    </div>
+
+                    <div id="imageStatus" class="text-success mt-2 small" style="display:none;">
+                        <i class="bi bi-check-circle me-1"></i> New image selected
+                    </div>
+                    <span asp-validation-for="ImageFile" class="text-danger small d-block mt-1"></span>
+                </div>
+            </div>
+
+            <div class="col-12">
+                <div class="form-check">
+                    <input asp-for="Status" class="form-check-input" type="checkbox" />
+                    <label asp-for="Status" class="form-check-label text-light small">Active</label>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top border-secondary border-opacity-25">
+            <a asp-area="GymAdmin" asp-controller="Coach" asp-action="Index" class="btn btn-outline-secondary px-4">
+                Cancel
+            </a>
+            <button type="submit" class="btn gymhub-btn-primary px-4">
+                <i class="bi bi-plus-circle me-1"></i> Create Coach
+            </button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        let selectedImageUrl = null;
+        document.getElementById("imageInput")?.addEventListener("change", function (event) {
+            const file = event.target.files[0];
+            const preview = document.getElementById("imagePreview");
+            const status = document.getElementById("imageStatus");
+
+            if (file) {
+                if (!file.type.startsWith("image/")) {
+                    this.value = "";
+                    window.gymhubSwal("Invalid image", "Please select a valid image.", "error");
+                    return;
+                }
+                if (selectedImageUrl) URL.revokeObjectURL(selectedImageUrl);
+                selectedImageUrl = URL.createObjectURL(file);
+                preview.src = selectedImageUrl;
+                status.style.display = "block";
+            }
+        });
+    </script>
+}

@@ -17,7 +17,7 @@ namespace GymHub.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -105,7 +105,10 @@ namespace GymHub.Migrations
 
                     b.Property<string>("ApplicationUserId")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("int");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
@@ -115,12 +118,15 @@ namespace GymHub.Migrations
 
                     b.Property<string>("OTP")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
 
                     b.Property<DateTime>("ValidTo")
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ApplicationUserId");
 
                     b.ToTable("ApplicationUserOtps");
                 });
@@ -132,6 +138,9 @@ namespace GymHub.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("GymId")
+                        .HasColumnType("int");
 
                     b.Property<string>("MainImage")
                         .IsRequired()
@@ -147,6 +156,8 @@ namespace GymHub.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("GymId");
+
                     b.ToTable("Brands");
                 });
 
@@ -157,9 +168,6 @@ namespace GymHub.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<int?>("CoachId")
-                        .HasColumnType("int");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
@@ -175,16 +183,39 @@ namespace GymHub.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CoachId");
-
-                    b.HasIndex("CustomerId")
-                        .IsUnique();
-
                     b.HasIndex("GymId");
 
                     b.HasIndex("PackageId");
 
+                    b.HasIndex("CustomerId", "GymId")
+                        .IsUnique()
+                        .HasFilter("[GymId] IS NOT NULL");
+
                     b.ToTable("Carts");
+                });
+
+            modelBuilder.Entity("GymHub.Models.CartCoach", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CartId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CoachId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CoachId");
+
+                    b.HasIndex("CartId", "CoachId")
+                        .IsUnique();
+
+                    b.ToTable("CartCoaches");
                 });
 
             modelBuilder.Entity("GymHub.Models.CartProduct", b =>
@@ -227,6 +258,9 @@ namespace GymHub.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("GymId")
+                        .HasColumnType("int");
+
                     b.Property<bool>("Status")
                         .HasColumnType("bit");
 
@@ -236,6 +270,8 @@ namespace GymHub.Migrations
                         .HasColumnType("nvarchar(50)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("GymId");
 
                     b.ToTable("Categories");
                 });
@@ -315,9 +351,7 @@ namespace GymHub.Migrations
 
                     b.HasIndex("CustomerId");
 
-                    b.HasIndex("OrderId")
-                        .IsUnique()
-                        .HasFilter("[OrderId] IS NOT NULL");
+                    b.HasIndex("OrderId");
 
                     b.ToTable("CoachSubscriptions");
                 });
@@ -977,13 +1011,19 @@ namespace GymHub.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("GymHub.Models.ApplicationUserOtp", b =>
+                {
+                    b.HasOne("GymHub.Models.ApplicationUser", "ApplicationUser")
+                        .WithMany()
+                        .HasForeignKey("ApplicationUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ApplicationUser");
+                });
+
             modelBuilder.Entity("GymHub.Models.Cart", b =>
                 {
-                    b.HasOne("GymHub.Models.Coach", "Coach")
-                        .WithMany("Carts")
-                        .HasForeignKey("CoachId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("GymHub.Models.Customer", "Customer")
                         .WithMany("Carts")
                         .HasForeignKey("CustomerId")
@@ -1000,13 +1040,30 @@ namespace GymHub.Migrations
                         .HasForeignKey("PackageId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.Navigation("Coach");
-
                     b.Navigation("Customer");
 
                     b.Navigation("Gym");
 
                     b.Navigation("Package");
+                });
+
+            modelBuilder.Entity("GymHub.Models.CartCoach", b =>
+                {
+                    b.HasOne("GymHub.Models.Cart", "Cart")
+                        .WithMany("CoachItems")
+                        .HasForeignKey("CartId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("GymHub.Models.Coach", "Coach")
+                        .WithMany("CartCoaches")
+                        .HasForeignKey("CoachId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Cart");
+
+                    b.Navigation("Coach");
                 });
 
             modelBuilder.Entity("GymHub.Models.CartProduct", b =>
@@ -1026,6 +1083,28 @@ namespace GymHub.Migrations
                     b.Navigation("Cart");
 
                     b.Navigation("Product");
+                });
+
+            modelBuilder.Entity("GymHub.Models.Brand", b =>
+                {
+                    b.HasOne("GymHub.Models.Gym", "Gym")
+                        .WithMany()
+                        .HasForeignKey("GymId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Gym");
+                });
+
+            modelBuilder.Entity("GymHub.Models.Category", b =>
+                {
+                    b.HasOne("GymHub.Models.Gym", "Gym")
+                        .WithMany()
+                        .HasForeignKey("GymId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Gym");
                 });
 
             modelBuilder.Entity("GymHub.Models.Coach", b =>
@@ -1054,8 +1133,8 @@ namespace GymHub.Migrations
                         .IsRequired();
 
                     b.HasOne("GymHub.Models.Order", "Order")
-                        .WithOne("CoachSubscription")
-                        .HasForeignKey("GymHub.Models.CoachSubscription", "OrderId");
+                        .WithMany("CoachSubscriptions")
+                        .HasForeignKey("OrderId");
 
                     b.Navigation("Coach");
 
@@ -1357,6 +1436,8 @@ namespace GymHub.Migrations
 
             modelBuilder.Entity("GymHub.Models.Cart", b =>
                 {
+                    b.Navigation("CoachItems");
+
                     b.Navigation("CartProducts");
                 });
 
@@ -1367,7 +1448,7 @@ namespace GymHub.Migrations
 
             modelBuilder.Entity("GymHub.Models.Coach", b =>
                 {
-                    b.Navigation("Carts");
+                    b.Navigation("CartCoaches");
 
                     b.Navigation("CoachSubscriptions");
                 });
@@ -1408,7 +1489,7 @@ namespace GymHub.Migrations
 
             modelBuilder.Entity("GymHub.Models.Order", b =>
                 {
-                    b.Navigation("CoachSubscription");
+                    b.Navigation("CoachSubscriptions");
 
                     b.Navigation("OrderProducts");
 

@@ -1,114 +1,108 @@
-﻿@model IEnumerable<Product>
+@model PagedResult<GymHub.ViewModel.GymAdmin.ProductVM>
 
 @{
     ViewData["Title"] = "Products";
+    Layout = "_LayoutAdmin";
+    var pager = ViewBag.Pager as PagerVM;
 }
 
-<div class="container mt-4">
-
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2>Products</h2>
-
-        <a asp-area="GymAdmin"
-           asp-controller="Product"
-           asp-action="Create"
-           class="btn btn-primary">
-            Add New Product
-        </a>
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
+    <div>
+        <h4 class="fw-bold text-light mb-1">Products</h4>
+        <p class="text-secondary small mb-0">Manage your gym products.</p>
     </div>
 
-    @if (Model != null && Model.Any())
-    {
-        <div class="table-responsive">
-            <table class="table table-bordered table-hover align-middle">
+    <a asp-area="GymAdmin"
+       asp-controller="Product"
+       asp-action="Create"
+       class="btn gymhub-btn-primary px-4">
+        <i class="bi bi-plus-lg me-1"></i> Create New Product
+    </a>
+</div>
 
-                <thead class="table-dark">
-                    <tr>
-                        <th>Image</th>
-                        <th>Name</th>
-                        <th>Price</th>
-                        <th>Stock</th>
-                        <th>Category</th>
-                        <th>Brand</th>
-                        <th>Status</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    @foreach (var product in Model)
+<div class="card gymhub-admin-card p-3 p-lg-4">
+    <div class="table-responsive">
+        <table class="table table-dark table-hover align-middle mb-0" style="background-color: transparent;">
+            <thead>
+                <tr class="text-secondary small border-bottom border-secondary border-opacity-25">
+                    <th style="width: 80px;">Image</th>
+                    <th>Name</th>
+                    <th>Price</th>
+                    <th>Stock</th>
+                    <th>Category</th>
+                    <th>Brand</th>
+                    <th>Status</th>
+                    <th class="text-end" style="width: 140px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Items != null && Model.Items.Any())
+                {
+                    foreach (var item in Model.Items)
                     {
-                        <tr>
+                        <tr class="border-bottom border-secondary border-opacity-10">
                             <td>
-                                <img src="~/images/products/@product.MainImage"
-                                     alt="@product.Name"
-                                     width="70"
-                                     height="70"
-                                     style="object-fit: cover;" />
+                                <img src="@Url.Content("~/GymAdmin/Images/Product/" + (string.IsNullOrWhiteSpace(item.MainImage) ? "Default.png" : item.MainImage))"
+                                     alt="@item.Name"
+                                     class="rounded-2"
+                                     style="width: 48px; height: 48px; object-fit: cover; border: 1px solid rgba(255,255,255,0.12);" />
                             </td>
-
-                            <td>@product.Name</td>
-
-                            <td>@product.Price.ToString("N2")</td>
-
-                            <td>@product.Stock</td>
-
-                            <td>@product.Category?.Title</td>
-
-                            <td>@product.Brand?.Name</td>
-
+                            <td class="fw-semibold text-light">@item.Name</td>
+                            <td class="text-light">@item.Price.ToString("N2")</td>
+                            <td class="text-secondary">@item.Stock</td>
+                            <td class="text-secondary">@item.CategoryName</td>
+                            <td class="text-secondary">@item.BrandName</td>
                             <td>
-                                @if (product.Status)
+                                @if (item.Status)
                                 {
-                                    <span class="badge bg-success">Active</span>
+                                    <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-25">Active</span>
                                 }
                                 else
                                 {
-                                    <span class="badge bg-secondary">Inactive</span>
+                                    <span class="badge bg-secondary bg-opacity-25 text-secondary border border-secondary border-opacity-25">Inactive</span>
                                 }
                             </td>
-
-                            <td>
-                                <div class="d-flex gap-2">
-
+                            <td class="text-end">
+                                <div class="d-inline-flex gap-1">
                                     <a asp-area="GymAdmin"
                                        asp-controller="Product"
-                                       asp-action="Details"
-                                       asp-route-id="@product.Id"
-                                       class="btn btn-info btn-sm">
-                                        Details
+                                       asp-action="Update"
+                                       asp-route-id="@item.Id"
+                                       class="btn btn-sm btn-outline-light"
+                                       title="Update">
+                                        <i class="bi bi-pencil-square"></i>
                                     </a>
 
-                                    <a asp-area="GymAdmin"
-                                       asp-controller="Product"
-                                       asp-action="Edit"
-                                       asp-route-id="@product.Id"
-                                       class="btn btn-warning btn-sm">
-                                        Edit
-                                    </a>
-
-                                    <a asp-area="GymAdmin"
-                                       asp-controller="Product"
-                                       asp-action="Delete"
-                                       asp-route-id="@product.Id"
-                                       class="btn btn-danger btn-sm">
-                                        Delete
-                                    </a>
-
+                                    <form asp-area="GymAdmin"
+                                          asp-controller="Product"
+                                          asp-action="Delete"
+                                          asp-route-id="@item.Id"
+                                          method="post"
+                                          class="d-inline delete-form"
+                                          data-confirm-title="Delete this product?"
+                                          data-confirm-text="You won't be able to recover this product!">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                                            <i class="bi bi-trash-fill"></i>
+                                        </button>
+                                    </form>
                                 </div>
                             </td>
                         </tr>
                     }
-                </tbody>
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="8" class="text-center text-secondary py-4">No Products Found</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
 
-            </table>
-        </div>
-    }
-    else
+    @if (pager != null)
     {
-        <div class="alert alert-info">
-            No products found.
-        </div>
+        <partial name="_Pager" model="pager" />
     }
-
 </div>
+
