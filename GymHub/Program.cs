@@ -1,4 +1,3 @@
-
 using GymHub.Data;
 using GymHub.Repositories;
 using GymHub.Utilities.DbSeeding;
@@ -65,6 +64,7 @@ namespace GymHub
             {
                 options.LoginPath = "/Identity/Account/Login";
                 options.AccessDeniedPath = "/Identity/Account/AccessDenied";
+                options.LogoutPath = "/Identity/Account/Logout";
             });
 
             var app = builder.Build();
