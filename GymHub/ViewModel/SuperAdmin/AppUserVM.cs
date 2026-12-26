@@ -1,11 +1,12 @@
 ﻿namespace GymHub.ViewModel.SuperAdmin
 {
-    public class AppUserVM
+    public class AppUserVM : IValidatableObject
     {
         public string? Id { get; set; }
         [Required]
         public string FullName { get; set; } = string.Empty;
         [Required]
+        [RegularExpression(@"^[^@]+$", ErrorMessage = "Username cannot be an email address. Use the Email field for email addresses.")]
         public string UserName { get; set; } = string.Empty;
         [Phone]
         public string? PhoneNumber { get; set; }
@@ -21,5 +22,15 @@
         public List<string> Roles { get; set; } = new();
         public List<string> AvailableRoles { get; set; } = new();
         public string? GymName { get; set; }
+
+        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        {
+            if (!string.IsNullOrEmpty(UserName) && UserName.Any(char.IsWhiteSpace))
+            {
+                yield return new ValidationResult(
+                    "Username cannot contain spaces. Use '_', '.', a number or another symbol instead.",
+                    new[] { nameof(UserName) });
+            }
+        }
     }
 }

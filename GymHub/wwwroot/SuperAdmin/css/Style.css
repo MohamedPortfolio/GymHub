@@ -290,51 +290,25 @@
         color: #ffffff;
     }
 
-/* Admin topbar profile dropdown (account menu) */
+/* Admin topbar: site switcher button + customer-style profile dropdown */
 .gymhub-topbar {
     position: relative;
     z-index: 1060;
 }
 
-.gymhub-admin-user {
-    padding: 0.35rem 0.65rem;
-    border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    background-color: rgba(255, 255, 255, 0.03);
-    outline: none;
-}
-
-    .gymhub-admin-user:hover,
-    .gymhub-admin-user:focus-visible,
-    .gymhub-admin-user[aria-expanded="true"] {
-        color: #ffffff !important;
-        border-color: rgba(229, 9, 20, 0.45);
-        background-color: rgba(229, 9, 20, 0.12);
-    }
-
-.gymhub-admin-user-menu {
+.gymhub-topbar .dropdown-menu {
     z-index: 1090;
-    min-width: 215px;
-    margin-top: 0.55rem !important;
-    padding: 0.4rem;
-    background-color: #14171d;
-    border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 0.85rem;
-    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
 }
 
-    .gymhub-admin-user-menu .dropdown-item {
-        border-radius: 0.55rem;
+.gymhub-admin-site-switch {
+    border-color: rgba(255, 255, 255, 0.25);
+    color: #f8f9fa;
+}
+
+    .gymhub-admin-site-switch:hover,
+    .gymhub-admin-site-switch:focus-visible {
+        background-color: #e50914;
+        border-color: #e50914;
+        color: #ffffff;
     }
-
-        .gymhub-admin-user-menu .dropdown-item:hover,
-        .gymhub-admin-user-menu .dropdown-item:focus {
-            background-color: rgba(229, 9, 20, 0.12);
-            color: #ffffff;
-        }
-
-        .gymhub-admin-user-menu .dropdown-item.text-danger:hover,
-        .gymhub-admin-user-menu .dropdown-item.text-danger:focus {
-            background-color: rgba(229, 9, 20, 0.18);
-            color: #ff6b74 !important;
-        }

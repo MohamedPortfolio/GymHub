@@ -102,6 +102,29 @@
                                 </li>
                             }
 
+                            @if (User.IsInRole(CD.GYM_ADMIN))
+                            {
+                                <li class="nav-item">
+                                    <a class="btn btn-sm gymhub-btn-primary px-3"
+                                       asp-area="GymAdmin"
+                                       asp-controller="Home"
+                                       asp-action="Index">
+                                        <i class="bi bi-speedometer2 me-1"></i> Dashboard
+                                    </a>
+                                </li>
+                            }
+                            else if (User.IsInRole(CD.SUPER_ADMIN))
+                            {
+                                <li class="nav-item">
+                                    <a class="btn btn-sm gymhub-btn-primary px-3"
+                                       asp-area="SuperAdmin"
+                                       asp-controller="Home"
+                                       asp-action="Index">
+                                        <i class="bi bi-speedometer2 me-1"></i> Dashboard
+                                    </a>
+                                </li>
+                            }
+
                             <!-- User icon: click to open profile and account actions -->
                             <li class="nav-item dropdown ms-lg-2">
                                 <a class="nav-link dropdown-toggle d-flex align-items-center gap-2 text-light"

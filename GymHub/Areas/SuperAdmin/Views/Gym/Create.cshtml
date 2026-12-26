@@ -30,19 +30,20 @@
 
         <div class="rounded-3 p-3 mb-4 small" style="background-color: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.3); color: #93c5fd;">
             <i class="bi bi-info-circle me-1"></i>
-            The gym name, email and phone number below are shared with the gym admin account. The admin signs in with this email as the username; only the password is entered separately.
+            The admin username is generated from the gym name with spaces removed (for example, "Hulk Gym" becomes "HulkGym"). The admin signs in with that username or the email; the email is stored separately. If the username is already taken, a number is added automatically (for example, "HulkGym_1").
         </div>
 
         <h6 class="text-light fw-bold mb-3">Gym &amp; Admin Details</h6>
         <div class="row g-3 mb-4">
             <div class="col-md-6">
-                <label asp-for="Name" class="form-label text-light small fw-semibold">Gym Name (also Admin Full Name)</label>
+                <label asp-for="Name" class="form-label text-light small fw-semibold">Gym Name</label>
                 <input asp-for="Name" maxlength="50" class="form-control gymhub-input" placeholder="e.g. Power Gym" />
+                <div class="form-text text-secondary">Admin username is generated without spaces (e.g. "Power Gym" &rarr; "PowerGym").</div>
                 <span asp-validation-for="Name" class="text-danger small"></span>
             </div>
 
             <div class="col-md-6">
-                <label asp-for="Email" class="form-label text-light small fw-semibold">Email (also Admin Username)</label>
+                <label asp-for="Email" class="form-label text-light small fw-semibold">Email</label>
                 <input asp-for="Email" type="email" class="form-control gymhub-input" placeholder="gym@example.com" />
                 <span asp-validation-for="Email" class="text-danger small"></span>
             </div>
@@ -74,7 +75,7 @@
                 <label class="form-label text-light small fw-semibold">Image Preview</label>
                 <div>
                     <img id="createGymImagePreview"
-                         src="~/Admin/Images/Gym/Default.png"
+                         src="~/GymAdmin/Images/Gym/Default.png"
                          alt="Gym image preview"
                          class="rounded-3"
                          style="width: 84px; height: 64px; object-fit: cover; border: 1px solid rgba(255,255,255,0.12);" />

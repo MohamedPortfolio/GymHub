@@ -8,7 +8,7 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
         <h4 class="fw-bold text-light mb-1">Update Gym</h4>
-        <p class="text-secondary small mb-0">Edit the shared gym &amp; admin details. The gym admin signs in with the email as username.</p>
+        <p class="text-secondary small mb-0">Edit the shared gym &amp; admin details. The gym admin signs in with the admin username (generated from the gym name without spaces) or the email.</p>
     </div>
 
     <a asp-area="SuperAdmin"
@@ -52,19 +52,19 @@
 
         <div class="rounded-3 p-3 mb-4 small" style="background-color: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.3); color: #93c5fd;">
             <i class="bi bi-info-circle me-1"></i>
-            Changing these fields updates both the gym profile and its admin login account (name, email/username and phone).
+            Changing these fields updates both the gym profile and its admin login account (username, email and phone). The admin username is generated from the gym name without spaces ("Hulk Gym" becomes "HulkGym"); a number is added automatically if that username is already taken.
         </div>
 
         <h6 class="text-light fw-bold mb-3">Gym &amp; Admin Details</h6>
         <div class="row g-3 mb-4">
             <div class="col-md-6">
-                <label asp-for="Name" class="form-label text-light small fw-semibold">Gym Name (also Admin Full Name)</label>
+                <label asp-for="Name" class="form-label text-light small fw-semibold">Gym Name</label>
                 <input asp-for="Name" maxlength="50" class="form-control gymhub-input" placeholder="Enter gym name" />
                 <span asp-validation-for="Name" class="text-danger small"></span>
             </div>
 
             <div class="col-md-6">
-                <label asp-for="Email" class="form-label text-light small fw-semibold">Email (also Admin Username)</label>
+                <label asp-for="Email" class="form-label text-light small fw-semibold">Email</label>
                 <input asp-for="Email" type="email" class="form-control gymhub-input" placeholder="gym@example.com" />
                 <span asp-validation-for="Email" class="text-danger small"></span>
             </div>
@@ -78,7 +78,7 @@
             <div class="col-md-6">
                 <label class="form-label text-light small fw-semibold">Admin Username</label>
                 <input type="text" value="@Model.AdminUserName" class="form-control gymhub-input" readonly disabled />
-                <div class="form-text text-secondary">Follows the email above automatically.</div>
+                <div class="form-text text-secondary">Generated from the gym name above without spaces (never the email).</div>
             </div>
 
             <div class="col-md-6">
@@ -95,7 +95,7 @@
                 <label class="form-label text-light small fw-semibold">Current Image</label>
                 <div>
                     <img id="imagePreview"
-                         src="~/Admin/Images/Gym/@(string.IsNullOrWhiteSpace(Model.MainImage) ? "Default.png" : Model.MainImage)"
+                         src="~/GymAdmin/Images/Gym/@(string.IsNullOrWhiteSpace(Model.MainImage) ? "Default.png" : Model.MainImage)"
                          alt="@Model.Name"
                          class="rounded-3"
                          style="width: 84px; height: 64px; object-fit: cover; border: 1px solid rgba(255,255,255,0.12);" />

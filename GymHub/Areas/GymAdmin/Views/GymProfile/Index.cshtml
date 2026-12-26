@@ -13,7 +13,7 @@
 <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
     <div>
         <h4 class="fw-bold text-light mb-1">Gym Profile</h4>
-        <p class="text-secondary small mb-0">Edit your gym's public information. These details are also used for your admin login account.</p>
+        <p class="text-secondary small mb-0">Edit your gym's public information. Your admin username is generated from the gym name without spaces, and your email is used separately.</p>
     </div>
     <a asp-area="GymAdmin" asp-controller="Home" asp-action="Index" class="btn btn-outline-light btn-sm px-3">
         <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
@@ -32,7 +32,7 @@
                 <div class="rounded-4 p-3 text-center" style="background-color: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);">
                     <div class="gymhub-avatar-upload-wrap mb-3">
                         <img id="gymImagePreview"
-                             src="~/Admin/Images/Gym/@currentImage"
+                             src="~/GymAdmin/Images/Gym/@currentImage"
                              alt="@Model.Name"
                              class="gymhub-avatar-preview" />
                         <label for="gymImageInput"
@@ -64,6 +64,7 @@
                     <div class="col-md-6">
                         <label asp-for="Name" class="form-label text-light small fw-semibold">Gym Name</label>
                         <input asp-for="Name" maxlength="50" class="form-control gymhub-input" placeholder="Gym name" />
+                        <div class="form-text text-secondary">Your admin username is generated from this name without spaces (e.g. "Hulk Gym" becomes "HulkGym"). Sign in with that username or your email.</div>
                         <span asp-validation-for="Name" class="text-danger small"></span>
                     </div>
                     <div class="col-md-6">
@@ -180,7 +181,7 @@
                         @foreach (var img in subImages)
                         {
                             <div class="subimage-item text-center" style="width: 112px;">
-                                <img src="@Url.Content("~/Admin/Images/Gym/" + (string.IsNullOrWhiteSpace(img.SubImage) ? "Default.png" : img.SubImage))"
+                                <img src="@Url.Content("~/GymAdmin/Images/Gym/" + (string.IsNullOrWhiteSpace(img.SubImage) ? "Default.png" : img.SubImage))"
                                      alt="Gym gallery image"
                                      class="rounded-3"
                                      style="width: 112px; height: 82px; object-fit: cover; border: 1px solid rgba(255,255,255,0.12);" />

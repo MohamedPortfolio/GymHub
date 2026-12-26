@@ -29,7 +29,7 @@ namespace GymHub.Areas.GymAdmin.Controllers
         }
 
         private string GymImagesFolder =>
-            Path.Combine(_environment.WebRootPath, "Admin", "Images", "Gym");
+            Path.Combine(_environment.WebRootPath, "GymAdmin", "Images", "Gym");
 
         private string? CurrentUserId => _userManager.GetUserId(User);
 
@@ -142,6 +142,9 @@ namespace GymHub.Areas.GymAdmin.Controllers
             vm.RemoveSubImageIds ??= new List<int>();
             vm.SubImages ??= new List<GymSubImageItemVM>();
 
+            if (vm.Name.Contains('@'))
+                ModelState.AddModelError(nameof(vm.Name), "Gym name cannot be an email address.");
+
             if (!ImageUploadHelper.TryValidate(vm.ImageFile, out var imageError))
                 ModelState.AddModelError(nameof(vm.ImageFile), imageError);
 
@@ -177,6 +180,13 @@ namespace GymHub.Areas.GymAdmin.Controllers
                     return View(nameof(Index), vm);
                 }
             }
+
+            // The admin username always follows the gym name (never the email), with spaces removed.
+            // A suffix is added automatically if another account already owns the base username.
+            var adminUserName = adminUser == null
+                ? null
+                : await GymUserNameHelper.MakeUniqueAsync(
+                    _userManager, GymUserNameHelper.FromGymName(vm.Name), adminUser.Id);
 
             // Save the new profile photo (optional).
             string? newImageName = null;
@@ -226,19 +236,10 @@ namespace GymHub.Areas.GymAdmin.Controllers
                 // The admin login account shares the gym's name, email and phone.
                 if (adminUser != null)
                 {
-                    var oldEmail = adminUser.Email;
                     adminUser.FullName = vm.Name;
                     adminUser.Email = newEmail;
                     adminUser.PhoneNumber = vm.PhoneNumber;
-
-                    // Keep username aligned with the email if it was originally derived from it.
-                    if (string.Equals(adminUser.UserName, oldEmail, StringComparison.OrdinalIgnoreCase) &&
-                        !string.Equals(adminUser.UserName, newEmail, StringComparison.OrdinalIgnoreCase))
-                    {
-                        var nameOwner = await _userManager.FindByNameAsync(newEmail);
-                        if (nameOwner == null || nameOwner.Id == adminUser.Id)
-                            adminUser.UserName = newEmail;
-                    }
+                    adminUser.UserName = adminUserName ?? GymUserNameHelper.FromGymName(vm.Name);
 
                     var updateResult = await _userManager.UpdateAsync(adminUser);
                     if (!updateResult.Succeeded)

@@ -30,7 +30,7 @@ namespace GymHub.Areas.GymAdmin.Controllers
         }
 
         private string BrandImagesFolder =>
-            Path.Combine(_environment.WebRootPath, "Admin", "Images", "Brand");
+            Path.Combine(_environment.WebRootPath, "GymAdmin", "Images", "Brand");
 
         private async Task<Gym?> GetCurrentGymAsync()
         {

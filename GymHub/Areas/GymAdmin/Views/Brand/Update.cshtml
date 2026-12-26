@@ -51,7 +51,7 @@
                 <span asp-validation-for="ImageFile" class="text-danger small"></span>
 
                 <img id="imagePreview"
-                     src="~/Admin/Images/Brand/@(string.IsNullOrWhiteSpace(Model.MainImage) ? "Default.png" : Model.MainImage)"
+                     src="~/GymAdmin/Images/Brand/@(string.IsNullOrWhiteSpace(Model.MainImage) ? "Default.png" : Model.MainImage)"
                      alt="@Model.Name"
                      class="rounded-3 border border-secondary"
                      style="width: 100px; height: 100px; object-fit: cover;" />

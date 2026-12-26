@@ -16,6 +16,7 @@
 
         [Required]
         [MaxLength(50)]
+        [RegularExpression(@"^[^@]+$", ErrorMessage = "Username cannot be an email address. Use the Email field for email addresses.")]
         public string UserName { get; set; } = string.Empty;
 
         public Gender Gender { get; set; }
@@ -43,6 +44,13 @@
 
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {
+            if (!string.IsNullOrEmpty(UserName) && UserName.Any(char.IsWhiteSpace))
+            {
+                yield return new ValidationResult(
+                    "Username cannot contain spaces. Use '_', '.', a number or another symbol instead.",
+                    new[] { nameof(UserName) });
+            }
+
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
             if (BirthDate == default)

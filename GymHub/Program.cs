@@ -115,6 +115,10 @@ namespace GymHub
                 options.Password.RequireNonAlphanumeric = true;
 
                 options.User.RequireUniqueEmail = true;
+                // Usernames never contain spaces. Gym admin usernames are generated from the gym
+                // name without whitespace (e.g. "Hulk Gym" -> "HulkGym"); '@' stays allowed for
+                // legacy email-shaped accounts (SuperAdmin, seeded customers).
+                options.User.AllowedUserNameCharacters = GymUserNameHelper.AllowedUserNameCharacters;
                 options.SignIn.RequireConfirmedEmail = true;
 
                 options.Lockout.MaxFailedAccessAttempts = 5;

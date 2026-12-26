@@ -30,7 +30,7 @@ namespace GymHub.Areas.SuperAdmin.Controllers
         }
 
         private string GymImagesFolder =>
-            Path.Combine(_environment.WebRootPath, "Admin", "Images", "Gym");
+            Path.Combine(_environment.WebRootPath, "GymAdmin", "Images", "Gym");
 
         /// <summary>
         /// Reloads server-side display-only gallery values after a failed POST while
@@ -142,6 +142,10 @@ namespace GymHub.Areas.SuperAdmin.Controllers
             if (string.IsNullOrWhiteSpace(vm.AdminPassword))
                 ModelState.AddModelError(nameof(vm.AdminPassword), "Password is required for the gym admin account.");
 
+            // The gym name cannot be an email; the admin username is generated from it without spaces.
+            if (gymName.Contains('@'))
+                ModelState.AddModelError(nameof(vm.Name), "Gym name cannot be an email address. Enter the email in the Email field.");
+
             if (!ImageUploadHelper.TryValidate(vm.ImageFile, out var imageError))
                 ModelState.AddModelError(nameof(vm.ImageFile), imageError);
 
@@ -157,17 +161,16 @@ namespace GymHub.Areas.SuperAdmin.Controllers
                 return View(vm);
             }
 
-            if (await _userManager.FindByNameAsync(email) != null)
-            {
-                ModelState.AddModelError(nameof(vm.Email), "This email is already used as a username.");
-                return View(vm);
-            }
+            // The username is derived from the gym name with all spaces removed (e.g. "Hulk Gym" -> "HulkGym"),
+            // and a numeric suffix (_1, _2, ...) is added automatically if it is already taken.
+            var adminUserName = await GymUserNameHelper.MakeUniqueAsync(
+                _userManager, GymUserNameHelper.FromGymName(gymName));
 
-            // One shared field: the gym's email is also the gym admin's username.
+            // The email is kept in its own field only.
             var adminUser = new ApplicationUser
             {
                 FullName = gymName,
-                UserName = email,
+                UserName = adminUserName,
                 Email = email,
                 PhoneNumber = phone,
                 EmailConfirmed = true
@@ -327,6 +330,9 @@ namespace GymHub.Areas.SuperAdmin.Controllers
             vm.RemoveSubImageIds ??= new List<int>();
             vm.SubImages ??= new List<GymSubImageItemVM>();
 
+            if (vm.Name.Contains('@'))
+                ModelState.AddModelError(nameof(vm.Name), "Gym name cannot be an email address.");
+
             if (!ImageUploadHelper.TryValidate(vm.ImageFile, out var imageError))
                 ModelState.AddModelError(nameof(vm.ImageFile), imageError);
 
@@ -362,6 +368,7 @@ namespace GymHub.Areas.SuperAdmin.Controllers
             }
 
             ApplicationUser? adminUser = null;
+            string? adminUserName = null;
             if (!string.IsNullOrEmpty(gymInDb.AdminUserId))
             {
                 adminUser = await _userManager.FindByIdAsync(gymInDb.AdminUserId);
@@ -378,14 +385,10 @@ namespace GymHub.Areas.SuperAdmin.Controllers
                         }
                     }
 
-                    // Username always follows the shared email field.
-                    var nameOwner = await _userManager.FindByNameAsync(vm.Email);
-                    if (nameOwner != null && nameOwner.Id != adminUser.Id)
-                    {
-                        ModelState.AddModelError(nameof(vm.Email), "This email is already used as another account's username.");
-                        PopulateGalleryDisplay(vm, gymInDb);
-                        return View(vm);
-                    }
+                    // Username always follows the gym name (never the email), with spaces removed.
+                    // A suffix is added automatically if another account already owns the base username.
+                    adminUserName = await GymUserNameHelper.MakeUniqueAsync(
+                        _userManager, GymUserNameHelper.FromGymName(vm.Name), adminUser.Id);
                 }
             }
 
@@ -433,7 +436,7 @@ namespace GymHub.Areas.SuperAdmin.Controllers
                 if (adminUser != null)
                 {
                     adminUser.Email = vm.Email;
-                    adminUser.UserName = vm.Email;
+                    adminUser.UserName = adminUserName ?? GymUserNameHelper.FromGymName(vm.Name);
                     adminUser.FullName = vm.Name;
                     adminUser.PhoneNumber = vm.PhoneNumber;
 
@@ -562,7 +565,7 @@ namespace GymHub.Areas.SuperAdmin.Controllers
             {
                 GymId = gym.Id,
                 GymName = gym.Name,
-                AdminEmail = adminUser.Email ?? adminUser.UserName ?? string.Empty
+                AdminEmail = adminUser.UserName ?? adminUser.Email ?? string.Empty
             });
         }
 
@@ -586,7 +589,7 @@ namespace GymHub.Areas.SuperAdmin.Controllers
             }
 
             vm.GymName = gym.Name;
-            vm.AdminEmail = adminUser.Email ?? adminUser.UserName ?? string.Empty;
+            vm.AdminEmail = adminUser.UserName ?? adminUser.Email ?? string.Empty;
 
             if (!ModelState.IsValid)
                 return View(vm);
@@ -707,7 +710,7 @@ namespace GymHub.Areas.SuperAdmin.Controllers
             foreach (var subImageName in subImageNames)
                 ImageUploadHelper.Delete(GymImagesFolder, subImageName);
 
-            var brandImagesFolder = Path.Combine(_environment.WebRootPath, "Admin", "Images", "Brand");
+            var brandImagesFolder = Path.Combine(_environment.WebRootPath, "GymAdmin", "Images", "Brand");
             foreach (var brandImageName in brandImageNames)
             {
                 if (!string.Equals(brandImageName, ImageUploadHelper.DefaultImageName, StringComparison.OrdinalIgnoreCase))

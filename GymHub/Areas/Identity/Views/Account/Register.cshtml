@@ -76,8 +76,9 @@
                                         </label>
                                         <input asp-for="UserName"
                                                class="form-control gymhub-input"
-                                               placeholder="Choose a username"
+                                               placeholder="Choose a username (no spaces, not an email)"
                                                autocomplete="username" />
+                                        <div class="form-text text-secondary">No spaces; letters, numbers and symbols like _ . - are fine.</div>
                                         <span asp-validation-for="UserName" class="text-danger small"></span>
                                     </div>
 
