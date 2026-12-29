@@ -28,7 +28,8 @@
 
             <div class="col-md-6">
                 <label asp-for="UserName" class="form-label text-light small fw-semibold">Username</label>
-                <input asp-for="UserName" class="form-control gymhub-input" placeholder="Enter username" />
+                <input asp-for="UserName" class="form-control gymhub-input" placeholder="Enter username (no spaces)" />
+                <div class="form-text text-secondary">No spaces; letters, numbers and symbols like _ . - are fine.</div>
                 <span asp-validation-for="UserName" class="text-danger small"></span>
             </div>
 

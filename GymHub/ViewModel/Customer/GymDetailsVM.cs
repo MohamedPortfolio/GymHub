@@ -31,9 +31,7 @@ namespace GymHub.ViewModel.Customer
         public string City { get; set; } = string.Empty;
         public string? Street { get; set; }
 
-        public string Display => string.IsNullOrWhiteSpace(Street)
-            ? $"{Governorate} - {City}"
-            : $"{Governorate} - {City}, {Street}";
+        public string Display => PlaceNameHelper.FormatLocation(Governorate, City, Street);
     }
 
     public class GymSocialLinkVM

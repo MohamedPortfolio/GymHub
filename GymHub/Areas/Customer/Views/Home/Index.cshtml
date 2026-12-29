@@ -2,212 +2,411 @@
 
 @{
     ViewData["Title"] = "Home";
-    var isCustomer = User.Identity?.IsAuthenticated == true && User.IsInRole(CD.CUSTOMER);
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var isCustomer = isAuthenticated && User.IsInRole(CD.CUSTOMER);
+    var isGymAdmin = isAuthenticated && User.IsInRole(CD.GYM_ADMIN);
+    var isSuperAdmin = isAuthenticated && User.IsInRole(CD.SUPER_ADMIN);
     var startPage = Math.Max(1, Model.Page - 2);
     var endPage = Math.Min(Model.TotalPages, Model.Page + 2);
+
+    var gymFallback = Url.Content("~/GymAdmin/Images/Gym/Default.png");
+
+    var hasSortFilter = !string.IsNullOrWhiteSpace(Model.Sort) && Model.Sort != "top_rated";
+    var activeFilterCount = 0;
+    if (!string.IsNullOrWhiteSpace(Model.GymName)) activeFilterCount++;
+    if (Model.Governorate.HasValue) activeFilterCount++;
+    if (!string.IsNullOrWhiteSpace(Model.City)) activeFilterCount++;
+    if (Model.MinRating.HasValue) activeFilterCount++;
+    if (hasSortFilter) activeFilterCount++;
+
+    var governorateLabel = Model.Governorate.HasValue
+        ? PlaceNameHelper.FormatGovernorate(Model.Governorate.Value)
+        : string.Empty;
+    var areaLabel = PlaceNameHelper.FormatArea(Model.City);
+    var sortLabel = Model.Sort switch
+    {
+        "price_asc" => "Price: low to high",
+        "price_desc" => "Price: high to low",
+        "name" => "Name: A to Z",
+        _ => string.Empty
+    };
+    var minRatingLabel = Model.MinRating.HasValue ? $"{Model.MinRating.Value}+ stars" : string.Empty;
+
+    // Display-ready options for the dependent Area select: stored value for the query, formatted label for the UI.
+    var areaMap = Model.AreasByGovernorate.ToDictionary(
+        kv => kv.Key,
+        kv => kv.Value.Select(a => new { value = a, label = PlaceNameHelper.FormatArea(a) }).ToList());
 }
-<!-- Hero Section -->
-<section class="py-5" style="background: radial-gradient(circle at top right, rgba(229, 9, 20, 0.18), transparent 45%), #0b0d10;">
-    <div class="container py-3">
-        <div class="row align-items-center g-4">
-            <div class="col-lg-8">
-                <span class="text-uppercase fw-semibold small gymhub-eyebrow">
-                    Find Your Ideal Gym
+
+<!-- Hero + search -->
+<section class="gh-hero">
+    <div class="gh-container">
+        <div class="gh-hero-layout">
+            <div class="gh-hero-copy">
+                <span class="gh-hero-chip">
+                    <span class="gh-hero-chip-dot"><i class="bi bi-lightning-charge-fill"></i></span>
+                    Find your ideal gym
                 </span>
-                <h1 class="display-5 fw-bold text-light mt-2 mb-3">
-                    Train Anywhere. <span style="color: #e50914;">Achieve More.</span>
+                <h1 class="gh-hero-title">
+                    Find a gym that fits <span>your goals.</span>
                 </h1>
-                <p class="text-secondary mb-0" style="max-width: 600px;">
-                    Compare gyms by location, membership pricing, and verified member ratings — all open 24/7 year-round.
+                <p class="gh-hero-lead">
+                    Compare gyms by area, membership price and verified member ratings — then book packages,
+                    personal coaches and gear in one place.
                 </p>
             </div>
-            <div class="col-lg-4 text-lg-end">
-                <img src="~/Identity/Images/GymHubLogo.png"
-                     alt="GymHub"
-                     class="img-fluid"
-                     style="max-height: 140px; object-fit: contain;" />
+
+            <div class="gh-hero-visual">
+                <img class="gh-hero-logo"
+                     src="~/Customer/Images/GymHubLogo.png"
+                     alt="GymHub — Train, Track, Achieve"
+                     width="1536"
+                     height="1024"
+                     fetchpriority="high" />
             </div>
-        </div>
-    </div>
-</section>
 
-<!-- Filter & Search Bar -->
-<section class="pb-4" style="background-color: #0b0d10;">
-    <div class="container">
-        <div class="card p-3 p-lg-4 rounded-4" style="background-color: #14171d; border: 1px solid rgba(229, 9, 20, 0.25);">
-            <form method="get" asp-area="Customer" asp-controller="Home" asp-action="Index">
-                <div class="row g-3 align-items-end">
-
-                    <div class="col-md-6 col-lg-3">
-                        <label asp-for="GymName" class="form-label text-light small fw-semibold">Search Gym</label>
-                        <input asp-for="GymName"
+            <form method="get"
+                  id="search"
+                  action="@Url.Action("Index", "Home", new { area = "Customer" })#gyms"
+                  class="gh-search"
+                  role="search"
+                  aria-label="Find a gym">
+                <div class="gh-search-main">
+                    <div class="gh-search-field gh-search-field-name">
+                        <label class="gh-search-label" for="GymName">
+                            <i class="bi bi-search"></i> Gym name
+                        </label>
+                        <input class="gh-search-input"
+                               id="GymName"
+                               name="GymName"
                                type="text"
-                               class="form-control gymhub-input"
-                               placeholder="Gym Name..." />
+                               value="@Model.GymName"
+                               placeholder="Search by gym name or activity..."
+                               autocomplete="off" />
                     </div>
 
-                    <div class="col-md-6 col-lg-2">
-                        <label asp-for="Governorate" class="form-label text-light small fw-semibold">Governorate</label>
-                        <select asp-for="Governorate"
-                                asp-items="Model.Governorates"
-                                class="form-select gymhub-input">
-                            <option value="">All</option>
-                        </select>
+                    <div class="gh-search-field">
+                        <label class="gh-search-label" for="Governorate">
+                            <i class="bi bi-geo-alt"></i> Governorate
+                        </label>
+                        <span class="gh-search-select" data-combo>
+                            <select class="gh-search-input" id="Governorate" name="Governorate" data-governorate-select>
+                                <option value="">All governorates</option>
+                                @foreach (var item in Model.Governorates)
+                                {
+                                    <option value="@item.Value" selected="@item.Selected">@item.Text</option>
+                                }
+                            </select>
+                            <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                        </span>
                     </div>
 
-                    <div class="col-md-6 col-lg-2">
-                        <label asp-for="City" class="form-label text-light small fw-semibold">Area</label>
-                        <input asp-for="City"
-                               type="text"
-                               list="citySuggestions"
-                               class="form-control gymhub-input"
-                               placeholder="Area / City..." />
-                        <datalist id="citySuggestions">
-                            @foreach (var city in Model.CitySuggestions)
-                            {
-                                <option value="@city"></option>
-                            }
-                        </datalist>
+                    <div class="gh-search-field">
+                        <label class="gh-search-label" for="City">
+                            <i class="bi bi-pin-map"></i> Area
+                        </label>
+                        <span class="gh-search-select" data-combo>
+                            <select class="gh-search-input"
+                                    id="City"
+                                    name="City"
+                                    data-area-select
+                                    data-all-label="All areas">
+                                <option value="">All areas</option>
+                                @foreach (var area in Model.AreaOptions)
+                                {
+                                    <option value="@area" selected="@(string.Equals(area, Model.City, StringComparison.OrdinalIgnoreCase))">@PlaceNameHelper.FormatArea(area)</option>
+                                }
+                            </select>
+                            <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                        </span>
                     </div>
 
-                    <div class="col-md-6 col-lg-2">
-                        <label asp-for="MinRating" class="form-label text-light small fw-semibold">Min Rating</label>
-                        <select asp-for="MinRating" class="form-select gymhub-input">
-                            <option value="">Any Rating</option>
-                            <option value="4">4★ &amp; Up</option>
-                            <option value="3">3★ &amp; Up</option>
-                            <option value="2">2★ &amp; Up</option>
-                            <option value="1">1★ &amp; Up</option>
-                        </select>
+                    <button type="submit" class="gh-btn gh-btn-primary gh-search-submit">
+                        <span class="gh-spinner" aria-hidden="true"></span>
+                        <i class="bi bi-search" aria-hidden="true"></i><span>Search gyms</span>
+                    </button>
+                </div>
+
+                <div class="gh-search-refine">
+                    <div class="gh-search-group">
+                        <span class="gh-search-group-label" id="ratingLabel"><i class="bi bi-star"></i> Rating</span>
+                        <div class="gh-rating-pills" role="radiogroup" aria-labelledby="ratingLabel">
+                            <label class="gh-rating-pill">
+                                <input type="radio" name="MinRating" value="" checked="@(Model.MinRating == null)" />
+                                <span>Any</span>
+                            </label>
+                            <label class="gh-rating-pill">
+                                <input type="radio" name="MinRating" value="4" checked="@(Model.MinRating == 4)" />
+                                <span><i class="bi bi-star-fill"></i> 4+</span>
+                            </label>
+                            <label class="gh-rating-pill">
+                                <input type="radio" name="MinRating" value="3" checked="@(Model.MinRating == 3)" />
+                                <span><i class="bi bi-star-fill"></i> 3+</span>
+                            </label>
+                            <label class="gh-rating-pill">
+                                <input type="radio" name="MinRating" value="2" checked="@(Model.MinRating == 2)" />
+                                <span><i class="bi bi-star-fill"></i> 2+</span>
+                            </label>
+                            <label class="gh-rating-pill">
+                                <input type="radio" name="MinRating" value="1" checked="@(Model.MinRating == 1)" />
+                                <span><i class="bi bi-star-fill"></i> 1+</span>
+                            </label>
+                        </div>
                     </div>
 
-                    <div class="col-md-6 col-lg-3">
-                        <label asp-for="Sort" class="form-label text-light small fw-semibold">Sort By</label>
-                        <select asp-for="Sort" class="form-select gymhub-input">
-                            <option value="top_rated">Top Rated</option>
-                            <option value="price_asc">Price: Low to High</option>
-                            <option value="price_desc">Price: High to Low</option>
-                            <option value="name">Name: A to Z</option>
-                        </select>
+                    <div class="gh-search-group gh-search-group-sort">
+                        <label class="gh-search-group-label" for="Sort"><i class="bi bi-sort-down"></i> Sort by</label>
+                        <span class="gh-search-select" data-combo>
+                            <select class="gh-sort-select" id="Sort" name="Sort">
+                                <option value="top_rated" selected="@(Model.Sort == "top_rated")">Top rated</option>
+                                <option value="price_asc" selected="@(Model.Sort == "price_asc")">Price: low to high</option>
+                                <option value="price_desc" selected="@(Model.Sort == "price_desc")">Price: high to low</option>
+                                <option value="name" selected="@(Model.Sort == "name")">Name: A to Z</option>
+                            </select>
+                            <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                        </span>
                     </div>
 
-                    <div class="col-12 d-flex justify-content-end gap-2 pt-2">
-                        <a asp-area="Customer"
-                           asp-controller="Home"
-                           asp-action="Index"
-                           class="btn btn-outline-secondary">
-                            Reset
-                        </a>
-                        <button type="submit" class="btn gymhub-btn-primary px-4">
-                            <i class="bi bi-funnel-fill me-1"></i> Filter
-                        </button>
-                    </div>
-
+                    <a class="gh-search-reset"
+                       asp-area="Customer"
+                       asp-controller="Home"
+                       asp-action="Index"
+                       asp-fragment="gyms"
+                       hidden="@(activeFilterCount == 0)">
+                        <i class="bi bi-x-circle"></i> Reset
+                    </a>
                 </div>
             </form>
+
         </div>
     </div>
 </section>
 
-<!-- Gyms Grid -->
-<section class="py-4 pb-5" style="background-color: #0b0d10;">
-    <div class="container">
+<!-- Explore gyms -->
+<section class="gh-explore" id="gyms">
+    <div class="gh-container">
+        <div id="gymsResults" data-gyms-results>
+        <div class="gh-explore-head">
+            <div>
+                <span class="gh-eyebrow">Browse GymHub</span>
+                <h2 class="gh-section-title">@(activeFilterCount > 0 ? "Matching gyms" : "Explore gyms")</h2>
+                <p class="gh-section-lead">
+                    @(activeFilterCount > 0
+                        ? "These results match your search. Remove a filter above or reset to see everything."
+                        : "Filter by area, rating and price to find the right fit.")
+                </p>
+            </div>
+            <span class="gh-results-count">
+                <i class="bi bi-buildings"></i>
+                <strong data-count-to="@Model.TotalCount">@Model.TotalCount</strong> gym@(Model.TotalCount == 1 ? "" : "s") found
+            </span>
+        </div>
+
+        <div class="gh-stats-bar" aria-label="GymHub at a glance">
+            <div class="gh-stats-item">
+                <span class="gh-stats-icon"><i class="bi bi-buildings"></i></span>
+                <span class="gh-stats-copy">
+                    <strong>@Model.TotalGymsCount</strong>
+                    <small>Gyms listed</small>
+                </span>
+            </div>
+            <div class="gh-stats-item">
+                <span class="gh-stats-icon"><i class="bi bi-chat-square-quote"></i></span>
+                <span class="gh-stats-copy">
+                    <strong>@Model.TotalReviewsCount</strong>
+                    <small>Member reviews</small>
+                </span>
+            </div>
+            <div class="gh-stats-item">
+                <span class="gh-stats-icon"><i class="bi bi-geo-alt"></i></span>
+                <span class="gh-stats-copy">
+                    <strong>@Model.CoveredGovernoratesCount</strong>
+                    <small>Governorates covered</small>
+                </span>
+            </div>
+            <div class="gh-stats-item">
+                <span class="gh-stats-icon"><i class="bi bi-star"></i></span>
+                <span class="gh-stats-copy">
+                    <strong>@(Model.TotalReviewsCount > 0 ? $"{Model.OverallAverageRating:0.0}/5" : "New")</strong>
+                    <small>Average rating</small>
+                </span>
+            </div>
+        </div>
+
+        @if (activeFilterCount > 0)
+        {
+            <div class="gh-active-filters" aria-label="Active filters">
+                <span class="gh-active-filters-label">Active filters:</span>
+
+                @if (!string.IsNullOrWhiteSpace(Model.GymName))
+                {
+                    <a class="gh-filter-chip"
+                       asp-area="Customer"
+                       asp-controller="Home"
+                       asp-action="Index"
+                       asp-route-governorate="@Model.Governorate"
+                       asp-route-city="@Model.City"
+                       asp-route-minRating="@Model.MinRating"
+                       asp-route-sort="@(hasSortFilter ? Model.Sort : null)"
+                       asp-fragment="gyms">
+                        <i class="bi bi-search"></i> “@Model.GymName” <i class="bi bi-x-lg"></i>
+                    </a>
+                }
+                @if (Model.Governorate.HasValue)
+                {
+                    <a class="gh-filter-chip"
+                       asp-area="Customer"
+                       asp-controller="Home"
+                       asp-action="Index"
+                       asp-route-gymName="@Model.GymName"
+                       asp-route-city="@Model.City"
+                       asp-route-minRating="@Model.MinRating"
+                       asp-route-sort="@(hasSortFilter ? Model.Sort : null)"
+                       asp-fragment="gyms">
+                        <i class="bi bi-geo-alt-fill"></i> @governorateLabel <i class="bi bi-x-lg"></i>
+                    </a>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.City))
+                {
+                    <a class="gh-filter-chip"
+                       asp-area="Customer"
+                       asp-controller="Home"
+                       asp-action="Index"
+                       asp-route-gymName="@Model.GymName"
+                       asp-route-governorate="@Model.Governorate"
+                       asp-route-minRating="@Model.MinRating"
+                       asp-route-sort="@(hasSortFilter ? Model.Sort : null)"
+                       asp-fragment="gyms">
+                        <i class="bi bi-pin-map-fill"></i> @areaLabel <i class="bi bi-x-lg"></i>
+                    </a>
+                }
+                @if (Model.MinRating.HasValue)
+                {
+                    <a class="gh-filter-chip"
+                       asp-area="Customer"
+                       asp-controller="Home"
+                       asp-action="Index"
+                       asp-route-gymName="@Model.GymName"
+                       asp-route-governorate="@Model.Governorate"
+                       asp-route-city="@Model.City"
+                       asp-route-sort="@(hasSortFilter ? Model.Sort : null)"
+                       asp-fragment="gyms">
+                        <i class="bi bi-star-fill"></i> @minRatingLabel <i class="bi bi-x-lg"></i>
+                    </a>
+                }
+                @if (hasSortFilter)
+                {
+                    <a class="gh-filter-chip"
+                       asp-area="Customer"
+                       asp-controller="Home"
+                       asp-action="Index"
+                       asp-route-gymName="@Model.GymName"
+                       asp-route-governorate="@Model.Governorate"
+                       asp-route-city="@Model.City"
+                       asp-route-minRating="@Model.MinRating"
+                       asp-fragment="gyms">
+                        <i class="bi bi-sort-down"></i> @sortLabel <i class="bi bi-x-lg"></i>
+                    </a>
+                }
+
+                <a class="gh-filter-clear"
+                   asp-area="Customer"
+                   asp-controller="Home"
+                   asp-action="Index"
+                   asp-fragment="gyms">
+                    Clear all
+                </a>
+
+                <a class="gh-filter-edit" href="#search">
+                    <i class="bi bi-sliders"></i> Edit filters
+                </a>
+            </div>
+        }
+
         @if (Model.Gyms.Any())
         {
-            <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+            <div class="gh-gym-grid">
                 @foreach (var item in Model.Gyms)
                 {
-                    <div class="col">
-                        <div class="card h-100 rounded-4 overflow-hidden" style="background-color: #14171d; border: 1px solid rgba(255,255,255,0.08);">
-                            <div class="position-relative" style="height: 200px; background-color: #101318;">
-                                <img src="~/Admin/Images/Gym/@(string.IsNullOrWhiteSpace(item.MainImage) ? "Default.png" : item.MainImage)"
-                                     alt="@item.Name"
-                                     class="w-100 h-100"
-                                     style="object-fit: cover;" />
-                                <span class="badge position-absolute top-0 start-0 m-3" style="background-color: rgba(11, 13, 16, 0.85); border: 1px solid rgba(255,255,255,0.15);">
-                                    <i class="bi bi-clock me-1" style="color: #ff3b47;"></i> Open 24/7
-                                </span>
-                                <span class="badge position-absolute top-0 end-0 m-3" style="background-color: rgba(11, 13, 16, 0.85); border: 1px solid rgba(229, 9, 20, 0.4);">
-                                    <i class="bi bi-star-fill text-warning me-1"></i>
-                                    @(item.ReviewsCount > 0 ? $"{item.AverageRating:0.0} ({item.ReviewsCount})" : "No ratings yet")
-                                </span>
+                    var image = string.IsNullOrWhiteSpace(item.MainImage) ? "Default.png" : item.MainImage;
+                    <article class="gh-gym-card">
+                        <div class="gh-gym-media">
+                            <img src="~/GymAdmin/Images/Gym/@image"
+                                 data-img-fallback="@gymFallback"
+                                 alt="@item.Name"
+                                 loading="lazy" />
+                            <div class="gh-gym-media-top">
+                                @if (item.ReviewsCount > 0)
+                                {
+                                    <span class="gh-rating-badge">
+                                        <i class="bi bi-star-fill"></i>@item.AverageRating.ToString("0.0")
+                                        <span>(@item.ReviewsCount)</span>
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="gh-rating-badge"><i class="bi bi-stars"></i>New</span>
+                                }
                             </div>
-                            <div class="card-body d-flex flex-column p-4">
-                                <h5 class="card-title text-light fw-bold mb-1">@item.Name</h5>
-                                <p class="text-secondary small mb-2">
-                                    <i class="bi bi-geo-alt-fill me-1" style="color: #e50914;"></i> @item.Location
-                                </p>
-                                <p class="text-secondary small flex-grow-1 mb-3">
-                                    @(string.IsNullOrWhiteSpace(item.Description)
-                                        ? "No description available."
-                                        : (item.Description.Length > 120 ? item.Description.Substring(0, 120) + "…" : item.Description))
-                                </p>
-                                <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="gh-gym-media-loc">
+                                <i class="bi bi-geo-alt-fill"></i> @item.Location
+                            </span>
+                        </div>
+
+                        <div class="gh-gym-body">
+                            <h3 class="gh-gym-title">
+                                <a asp-area="Customer"
+                                   asp-controller="Home"
+                                   asp-action="Details"
+                                   asp-route-id="@item.Id">
+                                    @item.Name
+                                </a>
+                            </h3>
+                            <p class="gh-gym-desc">
+                                @(string.IsNullOrWhiteSpace(item.Description) ? "No description available yet." : item.Description)
+                            </p>
+                            <div class="gh-gym-foot">
+                                <div>
                                     @if (item.MinPrice.HasValue)
                                     {
-                                        <span class="text-light fw-semibold">
-                                            From <span style="color: #ff3b47;">@item.MinPrice.Value.ToString("N2")</span>
-                                            <span class="text-secondary small">EGP</span>
+                                        <span class="gh-price-kicker">Packages from</span>
+                                        <span class="gh-price-value">
+                                            @item.MinPrice.Value.ToString("N2") <small>EGP</small>
                                         </span>
                                     }
                                     else
                                     {
-                                        <span class="text-secondary small">No packages yet</span>
-                                    }
-                                    <span class="text-secondary small">
-                                        <i class="bi bi-star-fill text-warning me-1"></i>@item.AverageRating.ToString("0.0")
-                                    </span>
-                                </div>
-                                <div class="d-flex justify-content-between align-items-center border-top border-secondary border-opacity-25 pt-3">
-                                    <a asp-area="Customer"
-                                       asp-controller="Home"
-                                       asp-action="Details"
-                                       asp-route-id="@item.Id"
-                                       class="btn btn-outline-light btn-sm px-3 py-2">
-                                        View Details
-                                    </a>
-
-                                    @if (isCustomer)
-                                    {
-                                        <a asp-area="Customer"
-                                           asp-controller="Home"
-                                           asp-action="Details"
-                                           asp-route-id="@item.Id"
-                                           class="btn gymhub-btn-primary btn-sm px-3 py-2">
-                                            Subscribe Now
-                                        </a>
-                                    }
-                                    else if (User.Identity?.IsAuthenticated != true)
-                                    {
-                                        <a asp-area="Identity"
-                                           asp-controller="Account"
-                                           asp-action="Login"
-                                           class="btn gymhub-btn-primary btn-sm px-3 py-2">
-                                            Subscribe Now
-                                        </a>
+                                        <span class="gh-price-kicker">Packages</span>
+                                        <span class="gh-price-empty">No packages yet</span>
                                     }
                                 </div>
+                                <a class="gh-btn gh-btn-primary gh-btn-sm gh-gym-cta"
+                                   asp-area="Customer"
+                                   asp-controller="Home"
+                                   asp-action="Details"
+                                   asp-route-id="@item.Id">
+                                    View details <i class="bi bi-arrow-right"></i>
+                                </a>
                             </div>
                         </div>
-                    </div>
+                    </article>
                 }
             </div>
 
-            <!-- Pagination -->
-            <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-3 mt-5 pt-4 border-top border-secondary border-opacity-25">
-                <div class="text-secondary small">
-                    Showing <span class="text-light fw-semibold">@Model.FirstItemNumber–@Model.LastItemNumber</span>
-                    of <span class="text-light fw-semibold">@Model.TotalCount</span> gyms
+            <div class="gh-pagination-bar">
+                <div class="gh-pagination-info">
+                    Showing <strong>@Model.FirstItemNumber–@Model.LastItemNumber</strong>
+                    of <strong>@Model.TotalCount</strong> gym@(Model.TotalCount == 1 ? "" : "s")
                 </div>
 
                 @if (Model.TotalPages > 1)
                 {
                     <nav aria-label="Gyms pagination">
-                        <ul class="pagination gymhub-pagination-modern mb-0">
+                        <ul class="gh-pagination">
                             <li class="page-item @(Model.HasPrevious ? "" : "disabled")">
                                 @if (Model.HasPrevious)
                                 {
-                                    <a class="page-link px-3"
+                                    <a class="page-link"
                                        asp-area="Customer"
                                        asp-controller="Home"
                                        asp-action="Index"
@@ -215,15 +414,20 @@
                                        asp-route-governorate="@Model.Governorate"
                                        asp-route-city="@Model.City"
                                        asp-route-minRating="@Model.MinRating"
-                                       asp-route-sort="@Model.Sort" asp-route-pageSize="@Model.PageSize"
-                                       asp-route-page="@(Model.Page - 1)">
-                                        <i class="bi bi-arrow-left me-1"></i> Previous
+                                       asp-route-sort="@Model.Sort"
+                                       asp-route-page="@(Model.Page - 1)"
+                                       asp-fragment="gyms"
+                                       aria-label="Previous page"
+                                       title="Previous page">
+                                        <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                                        <span class="gh-page-label">Previous</span>
                                     </a>
                                 }
                                 else
                                 {
-                                    <span class="page-link px-3">
-                                        <i class="bi bi-arrow-left me-1"></i> Previous
+                                    <span class="page-link" aria-disabled="true" aria-label="Previous page" title="Previous page">
+                                        <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                                        <span class="gh-page-label">Previous</span>
                                     </span>
                                 }
                             </li>
@@ -235,11 +439,12 @@
                                        asp-area="Customer" asp-controller="Home" asp-action="Index"
                                        asp-route-gymName="@Model.GymName" asp-route-governorate="@Model.Governorate"
                                        asp-route-city="@Model.City" asp-route-minRating="@Model.MinRating"
-                                       asp-route-sort="@Model.Sort" asp-route-pageSize="@Model.PageSize" asp-route-page="1">1</a>
+                                       asp-route-sort="@Model.Sort" asp-route-page="1" asp-fragment="gyms"
+                                       aria-label="Page 1">1</a>
                                 </li>
                                 @if (startPage > 2)
                                 {
-                                    <li class="page-item disabled"><span class="page-link px-2">…</span></li>
+                                    <li aria-hidden="true"><span class="page-ellipsis">&hellip;</span></li>
                                 }
                             }
 
@@ -250,7 +455,8 @@
                                        asp-area="Customer" asp-controller="Home" asp-action="Index"
                                        asp-route-gymName="@Model.GymName" asp-route-governorate="@Model.Governorate"
                                        asp-route-city="@Model.City" asp-route-minRating="@Model.MinRating"
-                                       asp-route-sort="@Model.Sort" asp-route-pageSize="@Model.PageSize" asp-route-page="@p">@p</a>
+                                       asp-route-sort="@Model.Sort" asp-route-page="@p" asp-fragment="gyms"
+                                       aria-label="Page @p">@p</a>
                                 </li>
                             }
 
@@ -258,21 +464,22 @@
                             {
                                 @if (endPage < Model.TotalPages - 1)
                                 {
-                                    <li class="page-item disabled"><span class="page-link px-2">…</span></li>
+                                    <li aria-hidden="true"><span class="page-ellipsis">&hellip;</span></li>
                                 }
                                 <li class="page-item">
                                     <a class="page-link"
                                        asp-area="Customer" asp-controller="Home" asp-action="Index"
                                        asp-route-gymName="@Model.GymName" asp-route-governorate="@Model.Governorate"
                                        asp-route-city="@Model.City" asp-route-minRating="@Model.MinRating"
-                                       asp-route-sort="@Model.Sort" asp-route-pageSize="@Model.PageSize" asp-route-page="@Model.TotalPages">@Model.TotalPages</a>
+                                       asp-route-sort="@Model.Sort" asp-route-page="@Model.TotalPages" asp-fragment="gyms"
+                                       aria-label="Page @Model.TotalPages">@Model.TotalPages</a>
                                 </li>
                             }
 
                             <li class="page-item @(Model.HasNext ? "" : "disabled")">
                                 @if (Model.HasNext)
                                 {
-                                    <a class="page-link px-3"
+                                    <a class="page-link"
                                        asp-area="Customer"
                                        asp-controller="Home"
                                        asp-action="Index"
@@ -280,15 +487,20 @@
                                        asp-route-governorate="@Model.Governorate"
                                        asp-route-city="@Model.City"
                                        asp-route-minRating="@Model.MinRating"
-                                       asp-route-sort="@Model.Sort" asp-route-pageSize="@Model.PageSize"
-                                       asp-route-page="@(Model.Page + 1)">
-                                        Next <i class="bi bi-arrow-right ms-1"></i>
+                                       asp-route-sort="@Model.Sort"
+                                       asp-route-page="@(Model.Page + 1)"
+                                       asp-fragment="gyms"
+                                       aria-label="Next page"
+                                       title="Next page">
+                                        <span class="gh-page-label">Next</span>
+                                        <i class="bi bi-arrow-right" aria-hidden="true"></i>
                                     </a>
                                 }
                                 else
                                 {
-                                    <span class="page-link px-3">
-                                        Next <i class="bi bi-arrow-right ms-1"></i>
+                                    <span class="page-link" aria-disabled="true" aria-label="Next page" title="Next page">
+                                        <span class="gh-page-label">Next</span>
+                                        <i class="bi bi-arrow-right" aria-hidden="true"></i>
                                     </span>
                                 }
                             </li>
@@ -299,23 +511,131 @@
         }
         else
         {
-            <div class="card rounded-4 p-5 text-center" style="background-color: #14171d; border: 1px solid rgba(255,255,255,0.08);">
-                <div class="fs-1 mb-3" style="color: #e50914;">
-                    <i class="bi bi-building-x"></i>
-                </div>
-                <h5 class="text-light fw-bold">No gyms found</h5>
-                <p class="text-secondary small mb-4">
-                    Try changing your search term, location, or minimum rating.
+            <div class="gh-empty">
+                <span class="gh-empty-icon"><i class="bi bi-building-x"></i></span>
+                <h3 class="gh-empty-title">No gyms found</h3>
+                <p class="gh-empty-text">
+                    Try changing your search term, governorate, area or minimum rating.
                 </p>
-                <div>
-                    <a asp-area="Customer"
-                       asp-controller="Home"
-                       asp-action="Index"
-                       class="btn gymhub-btn-primary px-4">
-                        Reset Filters
-                    </a>
-                </div>
+                <a asp-area="Customer" asp-controller="Home" asp-action="Index" asp-fragment="gyms" class="gh-btn gh-btn-primary">
+                    <i class="bi bi-arrow-counterclockwise"></i> Reset filters
+                </a>
             </div>
         }
+        </div>
     </div>
 </section>
+
+<!-- How it works + why GymHub -->
+<section class="gh-home-more" id="how-it-works">
+    <div class="gh-container">
+        <div class="gh-home-more-block">
+            <div class="gh-section-head">
+                <div>
+                    <span class="gh-eyebrow">Simple by design</span>
+                    <h2 class="gh-section-title">How GymHub works</h2>
+                    <p class="gh-section-lead">Three clear steps from browsing to your first session.</p>
+                </div>
+            </div>
+            <div class="gh-steps">
+                <article class="gh-step">
+                    <span class="gh-step-num">01</span>
+                    <h3>Find a gym nearby</h3>
+                    <p>Choose a governorate and area, compare real member ratings, and see package prices up front.</p>
+                </article>
+                <article class="gh-step">
+                    <span class="gh-step-num">02</span>
+                    <h3>Pick a package or coach</h3>
+                    <p>Compare what each membership includes, browse personal coaches, and add what fits your goals.</p>
+                </article>
+                <article class="gh-step">
+                    <span class="gh-step-num">03</span>
+                    <h3>Check out once</h3>
+                    <p>Each gym keeps its own cart and order, and you can follow every subscription from your account.</p>
+                </article>
+            </div>
+        </div>
+
+        <div class="gh-home-more-block pt-0">
+            <div class="gh-section-head">
+                <div>
+                    <span class="gh-eyebrow">Why GymHub</span>
+                    <h2 class="gh-section-title">Everything you need to train smarter</h2>
+                    <p class="gh-section-lead">Built around real gyms, real packages and real reviews.</p>
+                </div>
+            </div>
+            <div class="gh-feature-grid">
+                <article class="gh-feature-card">
+                    <span class="gh-feature-icon"><i class="bi bi-geo-alt-fill"></i></span>
+                    <h3>Location-aware search</h3>
+                    <p>Filter by governorate, then pick from the areas that belong to it.</p>
+                </article>
+                <article class="gh-feature-card">
+                    <span class="gh-feature-icon"><i class="bi bi-star-fill"></i></span>
+                    <h3>Verified member reviews</h3>
+                    <p>See ratings and feedback from members before choosing a gym.</p>
+                </article>
+                <article class="gh-feature-card">
+                    <span class="gh-feature-icon"><i class="bi bi-person-badge-fill"></i></span>
+                    <h3>Coaches and packages</h3>
+                    <p>Compare membership perks and book personal coaching in the same place.</p>
+                </article>
+                <article class="gh-feature-card">
+                    <span class="gh-feature-icon"><i class="bi bi-bag-check-fill"></i></span>
+                    <h3>One organized cart</h3>
+                    <p>Add packages, coaches and gym store products, with a separate order per gym.</p>
+                </article>
+            </div>
+        </div>
+
+        <div class="gh-cta-band">
+            @if (!isAuthenticated)
+            {
+                <div class="gh-cta-band-copy">
+                    <h2>Ready to start your fitness journey?</h2>
+                    <p>Create a free account to subscribe to packages, book coaches and track every order.</p>
+                </div>
+                <div class="gh-cta-band-actions">
+                    <a asp-area="Identity" asp-controller="Account" asp-action="Register" class="gh-btn gh-btn-primary gh-btn-lg">
+                        Create free account
+                    </a>
+                    <a href="#gyms" class="gh-btn gh-btn-outline gh-btn-lg">Browse gyms</a>
+                </div>
+            }
+            else if (isCustomer)
+            {
+                <div class="gh-cta-band-copy">
+                    <h2>Ready for your next session?</h2>
+                    <p>Browse gyms to add a package, book a coach or pick up gear from the gym store.</p>
+                </div>
+                <div class="gh-cta-band-actions">
+                    <a href="#gyms" class="gh-btn gh-btn-primary gh-btn-lg">Explore gyms</a>
+                    <a asp-area="Customer" asp-controller="Subscriptions" asp-action="Index" class="gh-btn gh-btn-outline gh-btn-lg">
+                        My subscriptions
+                    </a>
+                </div>
+            }
+            else
+            {
+                <div class="gh-cta-band-copy">
+                    <h2>Manage your gym on GymHub</h2>
+                    <p>Keep packages, coaches, products and customer orders organized from your dashboard.</p>
+                </div>
+                <div class="gh-cta-band-actions">
+                    @if (isGymAdmin)
+                    {
+                        <a asp-area="GymAdmin" asp-controller="Home" asp-action="Index" class="gh-btn gh-btn-primary gh-btn-lg">Open dashboard</a>
+                    }
+                    else if (isSuperAdmin)
+                    {
+                        <a asp-area="SuperAdmin" asp-controller="Home" asp-action="Index" class="gh-btn gh-btn-primary gh-btn-lg">Open dashboard</a>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script id="areaMap" type="application/json">@Json.Serialize(areaMap)</script>
+}

@@ -134,7 +134,39 @@ namespace GymHub.Utilities.DbSeeding
         /// </summary>
         private async Task EnsureSeededAccountsAsync()
         {
-            // Gym admin accounts (username/email/phone/name are shared with the gym data).
+            // Gym admin usernames must always be generated from the gym names (never the email address,
+            // because email has its own field) with spaces removed. This keeps existing data in sync on startup,
+            // including older rows whose username still contained spaces.
+            var linkedGyms = await _context.Gyms
+                .Where(g => g.AdminUserId != null && g.AdminUserId != "")
+                .OrderBy(g => g.Id)
+                .ToListAsync();
+
+            foreach (var gym in linkedGyms)
+            {
+                var preferredUserName = GymUserNameHelper.FromGymName(gym.Name);
+                if (string.IsNullOrWhiteSpace(preferredUserName))
+                    continue;
+
+                var admin = await _userManager.FindByIdAsync(gym.AdminUserId!);
+                if (admin == null)
+                    continue;
+
+                var targetUserName = await GymUserNameHelper.MakeUniqueAsync(_userManager, preferredUserName, admin.Id);
+                if (string.Equals(admin.UserName, targetUserName, StringComparison.Ordinal))
+                    continue;
+
+                admin.UserName = targetUserName;
+                var syncResult = await _userManager.UpdateAsync(admin);
+                if (!syncResult.Succeeded)
+                {
+                    _logger.LogWarning(
+                        "Could not sync admin username for gym {GymId} to {UserName}: {Errors}",
+                        gym.Id, targetUserName, string.Join("; ", syncResult.Errors.Select(e => e.Description)));
+                }
+            }
+
+            // Gym admin accounts (username is generated from the gym name without spaces; email/phone/name are shared with the gym data).
             var gymsWithoutAdmin = await _context.Gyms
                 .Include(g => g.GymPhones)
                 .Where(g => g.AdminUserId == null || g.AdminUserId == "")
@@ -161,7 +193,10 @@ namespace GymHub.Utilities.DbSeeding
                 }
                 else
                 {
-                    var userName = await MakeUniqueUserNameAsync(email);
+                    var preferredUserName = string.IsNullOrWhiteSpace(gym.Name)
+                        ? email
+                        : GymUserNameHelper.FromGymName(gym.Name);
+                    var userName = await GymUserNameHelper.MakeUniqueAsync(_userManager, preferredUserName);
                     user = new ApplicationUser
                     {
                         FullName = gym.Name,
@@ -212,7 +247,7 @@ namespace GymHub.Utilities.DbSeeding
                 var user = await _userManager.FindByEmailAsync(email);
                 if (user == null)
                 {
-                    var userName = await MakeUniqueUserNameAsync(email);
+                    var userName = await GymUserNameHelper.MakeUniqueAsync(_userManager, email);
                     user = new ApplicationUser
                     {
                         FullName = $"{customer.FName} {customer.LName}".Trim(),
@@ -256,22 +291,6 @@ namespace GymHub.Utilities.DbSeeding
                 customer.UserId = user.Id;
                 await _context.SaveChangesAsync();
             }
-        }
-
-        private async Task<string> MakeUniqueUserNameAsync(string preferred)
-        {
-            var candidate = preferred;
-            if (await _userManager.FindByNameAsync(candidate) == null)
-                return candidate;
-
-            for (var i = 1; i < 50; i++)
-            {
-                candidate = $"{preferred}_{i}";
-                if (await _userManager.FindByNameAsync(candidate) == null)
-                    return candidate;
-            }
-
-            return $"{preferred}_{Guid.NewGuid():N}";
         }
 
         private static string GenerateRandomPassword()

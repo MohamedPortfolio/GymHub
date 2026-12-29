@@ -44,26 +44,53 @@ namespace GymHub.Areas.Customer.Controllers
             if (filter.MinRating is < 1 or > 5) filter.MinRating = null;
             if (string.IsNullOrWhiteSpace(filter.Sort)) filter.Sort = "top_rated";
 
-            // Filter dropdowns: governorates come from the existing enum, cities from existing gym addresses.
+            // Filter dropdowns: governorates come from the enum, areas are grouped per governorate
+            // so the area list only shows areas that belong to the selected governorate.
             filter.Governorates = Enum.GetValues<Governorate>()
-                .OrderBy(g => g.ToString())
+                .OrderBy(g => PlaceNameHelper.FormatGovernorate(g), StringComparer.OrdinalIgnoreCase)
                 .Select(g => new SelectListItem
                 {
                     Value = g.ToString(),
-                    Text = g.ToString(),
+                    Text = PlaceNameHelper.FormatGovernorate(g),
                     Selected = filter.Governorate == g
                 })
                 .ToList();
 
-            filter.CitySuggestions = await _gymRepository.Query(isTracked: false)
+            var addressEntries = await _gymRepository.Query(isTracked: false)
                 .SelectMany(g => g.GymAddresses)
-                .Select(a => a.City)
-                .Where(c => c != null && c != "")
+                .Select(a => new { a.Governorate, a.City })
+                .Where(a => a.City != null && a.City != "")
                 .Distinct()
-                .OrderBy(c => c)
                 .ToListAsync();
 
-            // Gyms filtered in SQL by name / governorate / city.
+            var areasByGovernorate = addressEntries
+                .GroupBy(a => a.Governorate.ToString())
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.Select(a => a.City)
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .OrderBy(c => PlaceNameHelper.FormatArea(c), StringComparer.OrdinalIgnoreCase)
+                        .ToList());
+
+            var allAreas = areasByGovernorate.Values
+                .SelectMany(a => a)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(c => PlaceNameHelper.FormatArea(c), StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            filter.AreasByGovernorate = areasByGovernorate;
+            filter.AllAreas = allAreas;
+            filter.AreaOptions = filter.Governorate.HasValue
+                ? areasByGovernorate.GetValueOrDefault(filter.Governorate.Value.ToString()) ?? new List<string>()
+                : allAreas;
+
+            if (filter.City != null)
+            {
+                filter.City = filter.AreaOptions
+                    .FirstOrDefault(a => string.Equals(a, filter.City, StringComparison.OrdinalIgnoreCase));
+            }
+
+            // Gyms filtered in SQL by name / governorate / area.
             var gymsQuery = _gymRepository.Query(isTracked: false)
                 .Include(g => g.GymAddresses)
                 .AsQueryable();
@@ -79,13 +106,14 @@ namespace GymHub.Areas.Customer.Controllers
             if (filter.Governorate.HasValue)
             {
                 var governorate = filter.Governorate.Value;
-                gymsQuery = gymsQuery.Where(g => g.GymAddresses.Any(a => a.Governorate == governorate));
+                var city = filter.City;
+                gymsQuery = gymsQuery.Where(g => g.GymAddresses.Any(a =>
+                    a.Governorate == governorate && (city == null || a.City == city)));
             }
-
-            if (filter.City != null)
+            else if (filter.City != null)
             {
                 var city = filter.City;
-                gymsQuery = gymsQuery.Where(g => g.GymAddresses.Any(a => a.City.Contains(city)));
+                gymsQuery = gymsQuery.Where(g => g.GymAddresses.Any(a => a.City == city));
             }
 
             var gyms = await gymsQuery
@@ -122,8 +150,7 @@ namespace GymHub.Areas.Customer.Controllers
                 var primaryAddress = g.GymAddresses.OrderBy(a => a.Id).FirstOrDefault();
                 var location = primaryAddress == null
                     ? "Location not specified"
-                    : $"{primaryAddress.Governorate} - {primaryAddress.City}" +
-                      (string.IsNullOrWhiteSpace(primaryAddress.Street) ? string.Empty : $", {primaryAddress.Street}");
+                    : PlaceNameHelper.FormatLocation(primaryAddress.Governorate, primaryAddress.City);
 
                 return new GymCardVM
                 {
@@ -174,6 +201,14 @@ namespace GymHub.Areas.Customer.Controllers
                 .Skip((filter.Page - 1) * pageSize)
                 .Take(pageSize)
                 .ToList();
+
+            // Hero stats are intentionally independent from the active filters.
+            filter.TotalGymsCount = await _gymRepository.Query(isTracked: false).CountAsync();
+            filter.TotalReviewsCount = ratingStats.Values.Sum(x => x.Count);
+            filter.OverallAverageRating = filter.TotalReviewsCount > 0
+                ? Math.Round(ratingStats.Values.Sum(x => x.Average * x.Count) / filter.TotalReviewsCount, 1)
+                : 0;
+            filter.CoveredGovernoratesCount = areasByGovernorate.Count;
 
             return View(filter);
         }

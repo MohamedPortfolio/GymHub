@@ -85,7 +85,7 @@
         @foreach (var img in subImages)
         {
             <div class="subimage-item text-center" style="width: 112px;">
-                <img src="@Url.Content("~/Admin/Images/Gym/" + (string.IsNullOrWhiteSpace(img.SubImage) ? "Default.png" : img.SubImage))"
+                <img src="@Url.Content("~/GymAdmin/Images/Gym/" + (string.IsNullOrWhiteSpace(img.SubImage) ? "Default.png" : img.SubImage))"
                      alt="Gym gallery image"
                      class="rounded-3"
                      style="width: 112px; height: 82px; object-fit: cover; border: 1px solid rgba(255,255,255,0.12);" />

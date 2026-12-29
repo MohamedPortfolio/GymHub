@@ -1,123 +1,166 @@
 ﻿@{
     ViewData["Title"] = "About GymHub";
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var isCustomer = isAuthenticated && User.IsInRole(CD.CUSTOMER);
+    var isGymAdmin = isAuthenticated && User.IsInRole(CD.GYM_ADMIN);
+    var isSuperAdmin = isAuthenticated && User.IsInRole(CD.SUPER_ADMIN);
 }
 
-<section class="py-5" style="background: radial-gradient(circle at top right, rgba(229, 9, 20, 0.14), transparent 45%), #0b0d10; color: #f8f9fa;">
-    <div class="container py-4">
-
-        <!-- Hero Section -->
-        <div class="row align-items-center g-5 mb-5">
-            <div class="col-lg-7">
-                <span class="text-uppercase fw-semibold small" style="color: #ff3b47; letter-spacing: 1.2px;">
-                    About GymHub
-                </span>
-                <h1 class="display-5 fw-bold mt-2 mb-3">
-                    One Platform. Every Gym. <span style="color: #e50914;">Your Fitness Journey.</span>
+<div class="gh-page">
+    <div class="gh-container">
+        <div class="gh-about-hero">
+            <div>
+                <span class="gh-eyebrow">About GymHub</span>
+                <h1 class="gh-page-title">
+                    One platform. Every gym. <span class="gh-text-accent">Your fitness journey.</span>
                 </h1>
-                <p class="text-secondary fs-6 lh-lg mb-4">
-                    GymHub is a unified multi-gym platform built to connect athletes and fitness enthusiasts with top gyms
-                    across different areas. Whether you're looking for the right membership, a specialized coach, or
-                    fitness gear — everything you need is in one place.
+                <p class="gh-page-lead">
+                    GymHub is a unified multi-gym platform built to connect athletes and fitness enthusiasts
+                    with top gyms across different areas. Whether you're looking for the right membership,
+                    a specialized coach, or fitness gear — everything you need is in one place.
                 </p>
-                <div class="d-flex flex-wrap gap-3">
-                    <a asp-area="Customer"
-                       asp-controller="Home"
-                       asp-action="Index"
-                       class="btn px-4 py-2 fw-bold text-white"
-                       style="background: linear-gradient(135deg, #e50914 0%, #b80710 100%); border: none;">
-                        Explore Gyms
+                <div class="gh-hero-actions">
+                    <a asp-area="Customer" asp-controller="Home" asp-action="Index" class="gh-btn gh-btn-primary gh-btn-lg">
+                        <i class="bi bi-search"></i> Explore gyms
                     </a>
-                    <a asp-area="Identity"
-                       asp-controller="Account"
-                       asp-action="Register"
-                       class="btn btn-outline-light px-4 py-2 fw-semibold">
-                        Join GymHub
+                    @if (!isAuthenticated)
+                    {
+                        <a asp-area="Identity" asp-controller="Account" asp-action="Register" class="gh-btn gh-btn-outline gh-btn-lg">
+                            Join GymHub
+                        </a>
+                    }
+                    else if (isCustomer)
+                    {
+                        <a asp-area="Customer" asp-controller="Subscriptions" asp-action="Index" class="gh-btn gh-btn-outline gh-btn-lg">
+                            My subscriptions
+                        </a>
+                    }
+                </div>
+            </div>
+
+            <div class="gh-about-panel">
+                <div class="gh-about-mark">
+                    <img class="gh-about-logo"
+                         src="~/Customer/Images/GymHubLogo.png"
+                         alt="GymHub — Train, Track, Achieve"
+                         width="1536"
+                         height="1024"
+                         loading="lazy" />
+                </div>
+                <h2>Built to make choosing a gym simple.</h2>
+                <p>
+                    Compare what matters — location, price, packages, coaches and verified member reviews —
+                    without jumping between different websites or guessing what a membership includes.
+                </p>
+                <ul class="gh-about-points">
+                    <li>
+                        <i class="bi bi-check-circle-fill"></i>
+                        <span>Search by governorate, then narrow down to the areas that belong to it.</span>
+                    </li>
+                    <li>
+                        <i class="bi bi-check-circle-fill"></i>
+                        <span>See real package prices and perks side by side before you commit.</span>
+                    </li>
+                    <li>
+                        <i class="bi bi-check-circle-fill"></i>
+                        <span>Book personal coaching and shop gym products in the same account.</span>
+                    </li>
+                    <li>
+                        <i class="bi bi-check-circle-fill"></i>
+                        <span>Keep every membership, order and review organized per gym.</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <section class="mb-5">
+            <div class="gh-section-head">
+                <div>
+                    <span class="gh-eyebrow">Why choose us</span>
+                    <h2 class="gh-section-title">Everything you need to train smarter</h2>
+                    <p class="gh-section-lead">Four essentials that make GymHub different from a plain directory.</p>
+                </div>
+            </div>
+
+            <div class="gh-feature-grid">
+                <article class="gh-feature-card">
+                    <span class="gh-feature-icon"><i class="bi bi-geo-alt-fill"></i></span>
+                    <h3>Multiple gyms &amp; areas</h3>
+                    <p>Search and filter gyms by governorate, area, price and verified member ratings.</p>
+                </article>
+                <article class="gh-feature-card">
+                    <span class="gh-feature-icon"><i class="bi bi-person-badge-fill"></i></span>
+                    <h3>Sections &amp; coaches</h3>
+                    <p>Explore specialized training sections with dedicated coaches and clear pricing.</p>
+                </article>
+                <article class="gh-feature-card">
+                    <span class="gh-feature-icon"><i class="bi bi-card-checklist"></i></span>
+                    <h3>Flexible packages</h3>
+                    <p>Compare membership plans and see perks like guest invitations, freeze days, massage and spa access.</p>
+                </article>
+                <article class="gh-feature-card">
+                    <span class="gh-feature-icon"><i class="bi bi-bag-check-fill"></i></span>
+                    <h3>Unified cart &amp; store</h3>
+                    <p>Subscribe to a package, book a personal coach and shop gym products in one checkout flow.</p>
+                </article>
+            </div>
+        </section>
+
+        <div class="gh-cta-band">
+            @if (!isAuthenticated)
+            {
+                <div class="gh-cta-band-copy">
+                    <h2>Ready to start your fitness journey?</h2>
+                    <p>Create your free GymHub account today and find the gym that fits your goals.</p>
+                </div>
+                <div class="gh-cta-band-actions">
+                    <a asp-area="Identity" asp-controller="Account" asp-action="Register" class="gh-btn gh-btn-primary gh-btn-lg">
+                        Create account
+                    </a>
+                    <a asp-area="Customer" asp-controller="Home" asp-action="Index" class="gh-btn gh-btn-outline gh-btn-lg">
+                        Browse gyms
                     </a>
                 </div>
-            </div>
-
-            <div class="col-lg-5 text-center">
-                <div class="p-4 rounded-4" style="background-color: #14171d; border: 1px solid rgba(229, 9, 20, 0.25);">
-                    <img src="~/Identity/Images/GymHubLogo.png"
-                         alt="GymHub Logo"
-                         class="img-fluid"
-                         style="max-height: 260px; object-fit: contain;" />
+            }
+            else if (isCustomer)
+            {
+                <div class="gh-cta-band-copy">
+                    <h2>Find your next gym</h2>
+                    <p>Compare packages, coaches and store products from gyms across your area.</p>
                 </div>
-            </div>
+                <div class="gh-cta-band-actions">
+                    <a asp-area="Customer" asp-controller="Home" asp-action="Index" class="gh-btn gh-btn-primary gh-btn-lg">
+                        Explore gyms
+                    </a>
+                    <a asp-area="Customer" asp-controller="Profile" asp-action="Index" class="gh-btn gh-btn-outline gh-btn-lg">
+                        My profile
+                    </a>
+                </div>
+            }
+            else if (isGymAdmin)
+            {
+                <div class="gh-cta-band-copy">
+                    <h2>Manage your gym</h2>
+                    <p>Update sections, packages, coaches, products and customer orders from your dashboard.</p>
+                </div>
+                <div class="gh-cta-band-actions">
+                    <a asp-area="GymAdmin" asp-controller="Home" asp-action="Index" class="gh-btn gh-btn-primary gh-btn-lg">
+                        Open dashboard
+                    </a>
+                </div>
+            }
+            else if (isSuperAdmin)
+            {
+                <div class="gh-cta-band-copy">
+                    <h2>Platform administration</h2>
+                    <p>Review gyms, customers and platform activity from the admin dashboard.</p>
+                </div>
+                <div class="gh-cta-band-actions">
+                    <a asp-area="SuperAdmin" asp-controller="Home" asp-action="Index" class="gh-btn gh-btn-primary gh-btn-lg">
+                        Open dashboard
+                    </a>
+                </div>
+            }
         </div>
-
-        <!-- Features Grid -->
-        <div class="text-center mb-4 pt-3">
-            <span class="text-uppercase fw-semibold small" style="color: #ff3b47; letter-spacing: 1.2px;">
-                Why Choose Us
-            </span>
-            <h2 class="fw-bold mt-1">Everything You Need to Train Smarter</h2>
-        </div>
-
-        <div class="row g-4 mb-5">
-            <div class="col-md-6 col-lg-3">
-                <div class="card h-100 p-4 rounded-4" style="background-color: #14171d; border: 1px solid rgba(255,255,255,0.08);">
-                    <div class="fs-2 mb-3" style="color: #e50914;">
-                        <i class="bi bi-geo-alt-fill"></i>
-                    </div>
-                    <h5 class="text-light fw-bold">Multiple Gyms & Branches</h5>
-                    <p class="text-secondary small mb-0">
-                        Search and filter gyms by governorate, area, price, and verified member ratings — open 24/7 year-round.
-                    </p>
-                </div>
-            </div>
-
-            <div class="col-md-6 col-lg-3">
-                <div class="card h-100 p-4 rounded-4" style="background-color: #14171d; border: 1px solid rgba(255,255,255,0.08);">
-                    <div class="fs-2 mb-3" style="color: #e50914;">
-                        <i class="bi bi-person-badge-fill"></i>
-                    </div>
-                    <h5 class="text-light fw-bold">Sections & Coaches</h5>
-                    <p class="text-secondary small mb-0">
-                        Explore specialized training departments like Bodybuilding, Fitness, Yoga, and Marathon with dedicated coaches.
-                    </p>
-                </div>
-            </div>
-
-            <div class="col-md-6 col-lg-3">
-                <div class="card h-100 p-4 rounded-4" style="background-color: #14171d; border: 1px solid rgba(255,255,255,0.08);">
-                    <div class="fs-2 mb-3" style="color: #e50914;">
-                        <i class="bi bi-card-checklist"></i>
-                    </div>
-                    <h5 class="text-light fw-bold">Flexible Packages</h5>
-                    <p class="text-secondary small mb-0">
-                        Choose monthly or annual plans with perks including guest invitations, freeze days, massage, and spa access.
-                    </p>
-                </div>
-            </div>
-
-            <div class="col-md-6 col-lg-3">
-                <div class="card h-100 p-4 rounded-4" style="background-color: #14171d; border: 1px solid rgba(255,255,255,0.08);">
-                    <div class="fs-2 mb-3" style="color: #e50914;">
-                        <i class="bi bi-bag-check-fill"></i>
-                    </div>
-                    <h5 class="text-light fw-bold">Unified Cart & Store</h5>
-                    <p class="text-secondary small mb-0">
-                        Subscribe to a package, book a personal coach, and shop gym products all in one seamless checkout.
-                    </p>
-                </div>
-            </div>
-        </div>
-
-        <!-- Bottom CTA -->
-        <div class="p-4 p-lg-5 rounded-4 text-center" style="background: linear-gradient(135deg, #161a22 0%, #101318 100%); border: 1px solid rgba(229, 9, 20, 0.28);">
-            <h3 class="fw-bold mb-2">Ready to Start Your Fitness Journey?</h3>
-            <p class="text-secondary small mb-4">
-                Create your free GymHub account today and find the gym that fits your goals.
-            </p>
-            <a asp-area="Identity"
-               asp-controller="Account"
-               asp-action="Register"
-               class="btn px-4 py-2 fw-bold text-white"
-               style="background: linear-gradient(135deg, #e50914 0%, #b80710 100%); border: none;">
-                CREATE ACCOUNT
-            </a>
-        </div>
-
     </div>
-</section>
+</div>

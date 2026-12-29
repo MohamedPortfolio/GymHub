@@ -25,7 +25,15 @@ namespace GymHub.ViewModel.Customer
         // Output
         public List<GymCardVM> Gyms { get; set; } = new();
         public List<SelectListItem> Governorates { get; set; } = new();
-        public List<string> CitySuggestions { get; set; } = new();
+        public List<string> AreaOptions { get; set; } = new();
+        public List<string> AllAreas { get; set; } = new();
+        public Dictionary<string, List<string>> AreasByGovernorate { get; set; } = new();
+
+        // Hero stats (unfiltered)
+        public int TotalGymsCount { get; set; }
+        public int TotalReviewsCount { get; set; }
+        public int CoveredGovernoratesCount { get; set; }
+        public double OverallAverageRating { get; set; }
     }
 
     public class GymCardVM

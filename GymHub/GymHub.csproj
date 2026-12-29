@@ -19,9 +19,10 @@
   </ItemGroup>
 	
   <ItemGroup>
-    <Folder Include="wwwroot\Admin\Images\Gym\" />
+    <Folder Include="wwwroot\GymAdmin\Images\Brand\" />
+    <Folder Include="wwwroot\GymAdmin\Images\Gym\" />
     <Folder Include="wwwroot\Customer\js\" />
-    <Folder Include="wwwroot\Admin\js\" />
+    <Folder Include="wwwroot\SuperAdmin\js\" />
     <Folder Include="wwwroot\GymAdmin\Images\Coach\" />
     <Folder Include="wwwroot\GymAdmin\Images\Product\" />
     <Folder Include="wwwroot\GymAdmin\Images\Section\" />

@@ -7,157 +7,154 @@
     var defaultPhotoUrl = Url.Content("~/Customer/Images/Profile/Default.png");
 }
 
-<section class="py-5" style="background: radial-gradient(circle at top right, rgba(229, 9, 20, 0.12), transparent 45%), #0b0d10;">
-    <div class="container">
+<div class="gh-page">
+    <div class="gh-container">
 
-        <div class="mb-4">
-            <span class="text-uppercase fw-semibold small gymhub-eyebrow">Account</span>
-            <h1 class="h3 fw-bold text-light mb-1 mt-1">My Profile</h1>
-            <p class="text-secondary small mb-0">Manage your personal information and profile photo used for gym subscriptions and orders.</p>
+        <div class="gh-page-head">
+            <div class="gh-page-head-copy">
+                <span class="gh-eyebrow">Account</span>
+                <h1 class="gh-page-title">My profile</h1>
+                <p class="gh-page-lead">
+                    Manage your personal information and profile photo used for gym subscriptions and orders.
+                </p>
+            </div>
         </div>
 
         <form asp-area="Customer" asp-controller="Profile" asp-action="Update" method="post" enctype="multipart/form-data">
             <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
 
-            <div class="row g-4">
+            <div class="gh-profile-grid">
                 <!-- Profile summary + photo -->
-                <div class="col-lg-4">
-                    <div class="card rounded-4" style="background-color: #14171d; border: 1px solid rgba(229, 9, 20, 0.25);">
-                        <div class="card-body p-4 text-center">
-                            <!-- One circular photo with a single camera icon to add/replace it -->
-                            <div class="gymhub-avatar-upload-wrap mb-2">
-                                <img id="profilePhotoPreview"
-                                     src="@currentPhotoUrl"
-                                     data-current-src="@currentPhotoUrl"
-                                     data-default-src="@defaultPhotoUrl"
-                                     alt="@Model.FName @Model.LName profile photo"
-                                     class="gymhub-avatar-preview" />
-                                <label for="profilePhotoInput"
-                                       class="gymhub-avatar-camera"
-                                       title="Change profile photo"
-                                       role="button"
-                                       tabindex="0"
-                                       aria-label="Change profile photo">
-                                    <i class="bi bi-camera-fill"></i>
-                                </label>
-                                <input asp-for="ImageFile"
-                                       type="file"
-                                       id="profilePhotoInput"
-                                       accept="image/jpeg,image/png,image/webp"
-                                       class="d-none" />
-                            </div>
+                <aside class="gh-profile-card">
+                    <div class="gymhub-avatar-upload-wrap mb-2">
+                        <img id="profilePhotoPreview"
+                             src="@currentPhotoUrl"
+                             data-current-src="@currentPhotoUrl"
+                             data-default-src="@defaultPhotoUrl"
+                             alt="@Model.FName @Model.LName profile photo"
+                             class="gymhub-avatar-preview" />
+                        <label for="profilePhotoInput"
+                               class="gymhub-avatar-camera"
+                               title="Change profile photo"
+                               role="button"
+                               tabindex="0"
+                               aria-label="Change profile photo">
+                            <i class="bi bi-camera-fill"></i>
+                        </label>
+                        <input asp-for="ImageFile"
+                               type="file"
+                               id="profilePhotoInput"
+                               accept="image/jpeg,image/png,image/webp"
+                               class="d-none" />
+                    </div>
 
-                            <div class="text-secondary small mb-2">
-                                <i class="bi bi-camera me-1" style="color: #ff3b47;"></i>
-                                Tap the camera icon to @(hasPhoto ? "change" : "add") your photo
-                            </div>
-                            <div class="text-secondary" style="font-size: .72rem;">JPG, PNG or WebP &middot; up to 5 MB</div>
+                    <p class="gh-profile-hint">
+                        <i class="bi bi-camera"></i>
+                        Tap the camera icon to @(hasPhoto ? "change" : "add") your photo
+                    </p>
+                    <p class="gh-profile-hint">JPG, PNG or WebP &middot; up to 5 MB</p>
 
-                            <input asp-for="RemoveImage" type="checkbox" id="removeProfilePhoto" class="d-none" />
-                            <div id="removePhotoRow" class="mt-1 @(hasPhoto ? "" : "d-none")">
-                                <button type="button" id="removePhotoBtn" class="btn btn-link btn-sm p-0 text-danger text-decoration-none gymhub-avatar-actions">
-                                    <i class="bi bi-trash3 me-1"></i><span id="removePhotoBtnText">Remove photo</span>
-                                </button>
-                            </div>
-                            <span asp-validation-for="ImageFile" class="text-danger small d-block mt-1"></span>
+                    <input asp-for="RemoveImage" type="checkbox" id="removeProfilePhoto" class="d-none" />
+                    <div id="removePhotoRow" class="mt-1 @(hasPhoto ? "" : "d-none")">
+                        <button type="button" id="removePhotoBtn" class="gymhub-avatar-actions btn btn-link btn-sm p-0 text-decoration-none">
+                            <i class="bi bi-trash3 me-1"></i><span id="removePhotoBtnText">Remove photo</span>
+                        </button>
+                    </div>
+                    <span asp-validation-for="ImageFile" class="text-danger small d-block mt-1"></span>
 
-                            <h4 class="fw-bold text-light mt-3 mb-1">@Model.FName @Model.LName</h4>
-                            <p class="text-secondary small mb-3">@Model.Email</p>
+                    <h2>@Model.FName @Model.LName</h2>
+                    <p class="gh-profile-email">@Model.Email</p>
 
-                            <div class="text-start border-top border-secondary border-opacity-25 pt-3 small">
-                                <div class="d-flex justify-content-between py-1">
-                                    <span class="text-secondary">Username</span>
-                                    <span class="text-light">@(string.IsNullOrWhiteSpace(Model.UserName) ? "-" : Model.UserName)</span>
-                                </div>
-                                <div class="d-flex justify-content-between py-1">
-                                    <span class="text-secondary">Member since</span>
-                                    <span class="text-light">@(Model.JoinDate == default ? "-" : Model.JoinDate.ToString("yyyy-MM-dd"))</span>
-                                </div>
-                                <div class="d-flex justify-content-between py-1">
-                                    <span class="text-secondary">Gender</span>
-                                    <span class="text-light">@Model.Gender</span>
-                                </div>
-                            </div>
-
-                            <div class="d-grid gap-2 mt-4">
-                                <a asp-area="Customer" asp-controller="Orders" asp-action="Index" class="btn gymhub-btn-outline">
-                                    <i class="bi bi-receipt me-1"></i> My Orders
-                                </a>
-                                <a asp-area="Customer" asp-controller="Subscriptions" asp-action="Index" class="btn gymhub-btn-outline">
-                                    <i class="bi bi-calendar-check me-1"></i> My Subscriptions
-                                </a>
-                            </div>
+                    <div class="gh-profile-meta">
+                        <div class="gh-profile-meta-row">
+                            <span>Username</span>
+                            <span>@(string.IsNullOrWhiteSpace(Model.UserName) ? "-" : Model.UserName)</span>
+                        </div>
+                        <div class="gh-profile-meta-row">
+                            <span>Member since</span>
+                            <span>@(Model.JoinDate == default ? "-" : Model.JoinDate.ToString("yyyy-MM-dd"))</span>
+                        </div>
+                        <div class="gh-profile-meta-row">
+                            <span>Gender</span>
+                            <span>@Model.Gender</span>
                         </div>
                     </div>
-                </div>
+
+                    <div class="gh-profile-actions">
+                        <a asp-area="Customer" asp-controller="Orders" asp-action="Index" class="gh-btn gh-btn-outline gh-btn-block">
+                            <i class="bi bi-receipt"></i> My orders
+                        </a>
+                        <a asp-area="Customer" asp-controller="Subscriptions" asp-action="Index" class="gh-btn gh-btn-outline gh-btn-block">
+                            <i class="bi bi-calendar-check"></i> My subscriptions
+                        </a>
+                    </div>
+                </aside>
 
                 <!-- Personal info -->
-                <div class="col-lg-8">
-                    <div class="card rounded-4" style="background-color: #14171d; border: 1px solid rgba(255,255,255,0.08);">
-                        <div class="card-body p-4 p-lg-5">
-                            <h5 class="fw-bold text-light mb-1">Personal Information</h5>
-                            <p class="text-secondary small mb-4">Your email address and username are managed by your account and can't be changed here.</p>
+                <section class="gh-form-card">
+                    <h2 class="m-0">Personal information</h2>
+                    <p class="gh-form-card-lead">
+                        Your email address and username are managed by your account and can't be changed here.
+                    </p>
 
-                            <div class="row g-3">
-                                <div class="col-md-6">
-                                    <label asp-for="FName" class="form-label text-light small fw-semibold">First Name</label>
-                                    <input asp-for="FName" class="form-control gymhub-input" placeholder="First name" />
-                                    <span asp-validation-for="FName" class="text-danger small"></span>
-                                </div>
-                                <div class="col-md-6">
-                                    <label asp-for="LName" class="form-label text-light small fw-semibold">Last Name</label>
-                                    <input asp-for="LName" class="form-control gymhub-input" placeholder="Last name" />
-                                    <span asp-validation-for="LName" class="text-danger small"></span>
-                                </div>
+                    <div class="gh-form-grid-2">
+                        <div class="gh-field">
+                            <label asp-for="FName" class="gh-label">First name</label>
+                            <input asp-for="FName" class="form-control gymhub-input" placeholder="First name" />
+                            <span asp-validation-for="FName" class="text-danger small"></span>
+                        </div>
+                        <div class="gh-field">
+                            <label asp-for="LName" class="gh-label">Last name</label>
+                            <input asp-for="LName" class="form-control gymhub-input" placeholder="Last name" />
+                            <span asp-validation-for="LName" class="text-danger small"></span>
+                        </div>
 
-                                <div class="col-md-6">
-                                    <label class="form-label text-light small fw-semibold">Email</label>
-                                    <input type="email" value="@Model.Email" class="form-control gymhub-input" readonly disabled />
-                                    <div class="form-text text-secondary">Email cannot be changed.</div>
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label text-light small fw-semibold">Username</label>
-                                    <input type="text" value="@Model.UserName" class="form-control gymhub-input" readonly disabled />
-                                </div>
+                        <div class="gh-field">
+                            <label class="gh-label" for="profileEmail">Email</label>
+                            <input id="profileEmail" type="email" value="@Model.Email" class="form-control gymhub-input" readonly disabled />
+                            <div class="gh-hint">Email cannot be changed.</div>
+                        </div>
+                        <div class="gh-field">
+                            <label class="gh-label" for="profileUserName">Username</label>
+                            <input id="profileUserName" type="text" value="@Model.UserName" class="form-control gymhub-input" readonly disabled />
+                        </div>
 
-                                <div class="col-md-6">
-                                    <label asp-for="Phone" class="form-label text-light small fw-semibold">Phone Number</label>
-                                    <input asp-for="Phone" type="tel" class="form-control gymhub-input" placeholder="01xxxxxxxxx" />
-                                    <span asp-validation-for="Phone" class="text-danger small"></span>
-                                </div>
-                                <div class="col-md-6">
-                                    <label asp-for="BirthDate" class="form-label text-light small fw-semibold">Birth Date</label>
-                                    <input asp-for="BirthDate" type="date" class="form-control gymhub-input" />
-                                    <span asp-validation-for="BirthDate" class="text-danger small"></span>
-                                </div>
+                        <div class="gh-field">
+                            <label asp-for="Phone" class="gh-label">Phone number</label>
+                            <input asp-for="Phone" type="tel" class="form-control gymhub-input" placeholder="01xxxxxxxxx" />
+                            <span asp-validation-for="Phone" class="text-danger small"></span>
+                        </div>
+                        <div class="gh-field">
+                            <label asp-for="BirthDate" class="gh-label">Birth date</label>
+                            <input asp-for="BirthDate" type="date" class="form-control gymhub-input" />
+                            <span asp-validation-for="BirthDate" class="text-danger small"></span>
+                        </div>
 
-                                <div class="col-md-6">
-                                    <label asp-for="Gender" class="form-label text-light small fw-semibold">Gender</label>
-                                    <select asp-for="Gender" asp-items="Html.GetEnumSelectList<Gender>()" class="form-select gymhub-input"></select>
-                                    <span asp-validation-for="Gender" class="text-danger small"></span>
-                                </div>
-                                <div class="col-md-6">
-                                    <label asp-for="Address" class="form-label text-light small fw-semibold">Address</label>
-                                    <input asp-for="Address" class="form-control gymhub-input" placeholder="Your address" />
-                                    <span asp-validation-for="Address" class="text-danger small"></span>
-                                </div>
-                            </div>
-
-                            <div class="d-flex flex-wrap gap-2 mt-4">
-                                <button type="submit" class="btn gymhub-btn-primary px-4">
-                                    <i class="bi bi-check2-circle me-1"></i> Save Changes
-                                </button>
-                                <a asp-area="Customer" asp-controller="Home" asp-action="Index" class="btn gymhub-btn-outline px-4">
-                                    Cancel
-                                </a>
-                            </div>
+                        <div class="gh-field">
+                            <label asp-for="Gender" class="gh-label">Gender</label>
+                            <select asp-for="Gender" asp-items="Html.GetEnumSelectList<Gender>()" class="form-select gymhub-input"></select>
+                            <span asp-validation-for="Gender" class="text-danger small"></span>
+                        </div>
+                        <div class="gh-field">
+                            <label asp-for="Address" class="gh-label">Address</label>
+                            <input asp-for="Address" class="form-control gymhub-input" placeholder="Your address" />
+                            <span asp-validation-for="Address" class="text-danger small"></span>
                         </div>
                     </div>
-                </div>
+
+                    <div class="d-flex flex-wrap gap-2 mt-4">
+                        <button type="submit" class="gh-btn gh-btn-primary">
+                            <i class="bi bi-check2-circle"></i> Save changes
+                        </button>
+                        <a asp-area="Customer" asp-controller="Home" asp-action="Index" class="gh-btn gh-btn-outline">
+                            Cancel
+                        </a>
+                    </div>
+                </section>
             </div>
         </form>
     </div>
-</section>
+</div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
