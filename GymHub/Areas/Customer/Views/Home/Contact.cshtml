@@ -2,85 +2,93 @@
 
 @{
     ViewData["Title"] = "Contact";
+    var gymCount = Model?.Count ?? 0;
 }
 
-<section class="py-5" style="background: radial-gradient(circle at top right, rgba(229, 9, 20, 0.14), transparent 45%), #0b0d10;">
-    <div class="container py-3">
-
-        <div class="text-center mb-5">
-            <span class="text-uppercase fw-semibold small gymhub-eyebrow">Get in Touch</span>
-            <h1 class="h2 fw-bold text-light mt-2 mb-2">Contact Our Gyms</h1>
-            <p class="text-secondary mb-0" style="max-width: 560px; margin: 0 auto;">
-                Have a question about a membership, a coach, or an order? Reach out to the gym directly using the contact details below.
-            </p>
+<div class="gh-page">
+    <div class="gh-container">
+        <div class="gh-page-head">
+            <div class="gh-page-head-copy">
+                <span class="gh-eyebrow">Get in touch</span>
+                <h1 class="gh-page-title">Contact our gyms</h1>
+                <p class="gh-page-lead">
+                    Have a question about a membership, a coach, or an order? Reach out to the gym directly
+                    using the contact details below.
+                </p>
+            </div>
+            <span class="gh-results-count">
+                <i class="bi bi-building"></i>
+                <strong>@gymCount</strong> gym@(gymCount == 1 ? "" : "s") listed
+            </span>
         </div>
 
         @if (Model != null && Model.Any())
         {
-            <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+            <div class="gh-contact-grid">
                 @foreach (var gym in Model)
                 {
-                    <div class="col">
-                        <div class="card h-100 rounded-4" style="background-color: #14171d; border: 1px solid rgba(255,255,255,0.08);">
-                            <div class="card-body p-4 d-flex flex-column">
-                                <div class="d-flex align-items-center gap-3 mb-3">
-                                    <div class="rounded-3 d-inline-flex align-items-center justify-content-center fs-4"
-                                         style="width: 54px; height: 54px; background-color: rgba(229, 9, 20, 0.16); color: #ff3b47; border: 1px solid rgba(229, 9, 20, 0.35);">
-                                        <i class="bi bi-building"></i>
-                                    </div>
-                                    <h5 class="fw-bold text-light mb-0">@gym.Name</h5>
-                                </div>
-
-                                <div class="small mb-2">
-                                    <span class="text-secondary"><i class="bi bi-envelope me-2"></i>Email</span>
-                                    <div class="text-light text-break mt-1">
-                                        @if (!string.IsNullOrWhiteSpace(gym.Email))
-                                        {
-                                            <a href="mailto:@gym.Email" class="gymhub-link-accent">@gym.Email</a>
-                                        }
-                                        else
-                                        {
-                                            <span class="text-secondary">Not provided</span>
-                                        }
-                                    </div>
-                                </div>
-
-                                <div class="small mb-3">
-                                    <span class="text-secondary"><i class="bi bi-telephone me-2"></i>Phone</span>
-                                    <div class="text-light mt-1">
-                                        @if (gym.Phones.Any())
-                                        {
-                                            @foreach (var phone in gym.Phones)
-                                            {
-                                                <div>@phone</div>
-                                            }
-                                        }
-                                        else
-                                        {
-                                            <span class="text-secondary">Not provided</span>
-                                        }
-                                    </div>
-                                </div>
-
-                                <div class="mt-auto pt-2">
-                                    <a asp-area="Customer" asp-controller="Home" asp-action="Details" asp-route-id="@gym.Id"
-                                       class="btn btn-sm gymhub-btn-outline w-100">
-                                        View Gym <i class="bi bi-arrow-right ms-1"></i>
-                                    </a>
-                                </div>
-                            </div>
+                    <article class="gh-contact-card">
+                        <div class="gh-contact-head">
+                            <span class="gh-contact-icon"><i class="bi bi-building"></i></span>
+                            <h2 class="gh-contact-name">@gym.Name</h2>
                         </div>
-                    </div>
+
+                        <div class="gh-contact-row">
+                            <div class="gh-contact-label"><i class="bi bi-envelope"></i> Email</div>
+                            @if (!string.IsNullOrWhiteSpace(gym.Email))
+                            {
+                                <div class="gh-contact-value">
+                                    <a href="mailto:@gym.Email">@gym.Email</a>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="gh-contact-value is-muted">Not provided</div>
+                            }
+                        </div>
+
+                        <div class="gh-contact-row">
+                            <div class="gh-contact-label"><i class="bi bi-telephone"></i> Phone</div>
+                            @if (gym.Phones.Any())
+                            {
+                                <div class="gh-contact-value">
+                                    @foreach (var phone in gym.Phones)
+                                    {
+                                        <div><a href="tel:@phone">@phone</a></div>
+                                    }
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="gh-contact-value is-muted">Not provided</div>
+                            }
+                        </div>
+
+                        <div class="gh-contact-foot">
+                            <a asp-area="Customer"
+                               asp-controller="Home"
+                               asp-action="Details"
+                               asp-route-id="@gym.Id"
+                               class="gh-btn gh-btn-outline gh-btn-sm">
+                                View gym <i class="bi bi-arrow-right"></i>
+                            </a>
+                        </div>
+                    </article>
                 }
             </div>
         }
         else
         {
-            <div class="card rounded-4 p-5 text-center mx-auto" style="max-width: 560px; background-color: #14171d; border: 1px solid rgba(255,255,255,0.08);">
-                <div class="fs-1 mb-3" style="color: #e50914;"><i class="bi bi-envelope-open"></i></div>
-                <h5 class="fw-bold text-light">No gyms listed yet</h5>
-                <p class="text-secondary small mb-0">Gym contact details will appear here as soon as gyms are added to GymHub.</p>
+            <div class="gh-empty">
+                <span class="gh-empty-icon"><i class="bi bi-envelope-open"></i></span>
+                <h2 class="gh-empty-title">No gyms listed yet</h2>
+                <p class="gh-empty-text">
+                    Gym contact details will appear here as soon as gyms are added to GymHub.
+                </p>
+                <a asp-area="Customer" asp-controller="Home" asp-action="Index" class="gh-btn gh-btn-primary">
+                    Back to home
+                </a>
             </div>
         }
     </div>
-</section>
+</div>
